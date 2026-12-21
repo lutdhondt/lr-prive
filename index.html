@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L&amp;R Privé</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="L&amp;R Privé">
+<meta name="theme-color" content="#14365c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0e1726);--card:light-dark(#fff,#16233a);--ink:light-dark(#152238,#e8edf5);--mute:light-dark(#5b6b82,#9fb0c8);--line:light-dark(#e1e6ee,#26354f);--hero:#14365c;--heroInk:#fff;--acc:#ffc845;--accInk:#1b1300;--ok:#2f9e6b;--bad:#d64545;--soft:light-dark(#eef2f8,#1c2b46)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--hero);color:var(--heroInk);padding:28px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+.top p{margin:4px 0 0;color:#c9d7ea}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.pri{background:var(--acc);color:var(--accInk)}
+.ghost{background:rgba(255,255,255,.12);color:#fff}
+.top .bkinfo{margin:2px 0 0;font-size:14px;color:#c9d7ea}
+.top .bkinfo.old{color:var(--acc);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:24px;border-top:1px solid rgba(255,255,255,.18)}
+.stats div{padding:16px 0}
+.stats b{display:block;font:800 clamp(26px,4vw,38px)/1 Manrope,sans-serif}
+.stats span{color:#c9d7ea;font-size:14px}
+.stats .warn b{color:var(--acc)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+nav{display:flex;gap:4px;align-items:center;margin-top:8px;flex-wrap:wrap}
+nav .tab{background:none;color:#c9d7ea;border-radius:10px 10px 0 0;padding:0 18px}
+nav .tab[aria-current=true]{background:var(--bg);color:var(--ink)}
+nav input{margin-left:auto;background:rgba(255,255,255,.12);border:0;border-radius:10px;color:#fff;padding:0 14px;height:40px;width:220px;font-size:16px}
+nav input::placeholder{color:#c9d7ea}
+@media(max-width:600px){nav input{width:100%;margin:6px 0 8px;order:-1}}
+.note button{background:#fff;color:#1b1300;min-height:36px;margin:4px 0 4px 8px}
+.note{background:var(--acc);color:var(--accInk);font-size:14px;padding:8px 20px;text-align:center}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>L&amp;R Privé</h1><p id="sub">Tuin, feest, onderhoud en alles daartussen</p><p id="bkInfo" class="bkinfo"></p></div>
+      <div class="acts">
+        <button class="ghost" id="bkBtn">Back-up maken</button>
+        <button class="ghost" id="rsBtn">Terugzetten</button>
+        <button class="pri" id="newProj">+ Nieuw project</button>
+      </div>
+    </div>
+    <div class="stats" id="stats">
+      <div><b id="sP">–</b><span>actieve projecten</span></div>
+      <div><b id="sO">–</b><span>open taken</span></div>
+      <div id="sLw"><b id="sL">–</b><span>te laat</span></div>
+      <div><b id="sB">–</b><span>uitgegeven / budget</span></div>
+    </div>
+    <nav>
+      <button class="tab" data-v="home">Projecten</button>
+      <button class="tab" data-v="agenda">Binnenkort</button>
+      <button class="tab" data-v="proj" id="projTab" hidden></button>
+      <input id="q" type="search" placeholder="Zoeken…" aria-label="Zoeken">
+    </nav>
+  </div>
+</header>
+<div class="note" id="mode" hidden></div>
+
+<style>
+main{padding:28px 0 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:12px;font-weight:400;min-height:0}
+.pc:hover{border-color:var(--mute)}
+.ph{display:flex;gap:12px;align-items:center}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}
+.ico svg{width:24px;height:24px}
+.pc h3{font-size:20px}
+.meta{color:var(--mute);font-size:14px}
+.bar{height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:8px}
+.bar.over i{background:var(--bad)}
+.row2{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:32px;text-align:center}
+.empty h2{font-size:28px;margin-bottom:8px}
+.tpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:20px}
+.tpl button{background:var(--soft);display:flex;gap:10px;align-items:center;justify-content:center;padding:12px;min-height:56px}
+.sec{margin:28px 0 10px;font-size:22px}
+</style>
+<main class="wrap" id="main" aria-live="polite"><p class="meta">Laden…</p></main>
+<footer class="wrap meta" id="ver" style="padding-bottom:30px;font-size:13px"></footer>
+
+<style>
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.t{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.t:first-child{border-top:0}
+.t input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+.t .tt{flex:1;display:flex;flex-direction:column}
+.t.done .tt b{text-decoration:line-through;color:var(--mute)}
+.t b{font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.chip{background:var(--soft);border-radius:6px;padding:1px 8px}
+.chip.late{background:var(--bad);color:#fff}
+.chip.soon{background:var(--acc);color:var(--accInk)}
+.chip.who{background:var(--hero);color:#fff}
+.chip.wait{background:none;border:1px dashed var(--mute)}
+.chip.next{background:none;border:1px solid var(--line)}
+.t.wait .tt b{color:var(--mute)}
+.chip.cost{font-weight:600;color:var(--ink)}
+.ed{background:none;color:var(--mute);padding:0 10px;font-weight:500}
+.ph2{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.ph2 h2{font-size:clamp(28px,4vw,40px)}
+.btn2{background:var(--soft)}
+.add{display:flex;gap:8px;margin-bottom:12px}
+.add input{flex:1;height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--card);font-size:16px}
+.filt{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.filt button{background:var(--soft);min-height:36px;padding:0 14px;font-weight:500}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis b{display:block;font:800 26px/1.1 Manrope,sans-serif}
+@media(max-width:600px){.kpis{grid-template-columns:1fr}}
+.notes{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px;color:var(--mute)}
+.pn{font-size:13px;color:var(--mute)}
+</style>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,30,.55)}
+dialog form{padding:22px;display:grid;gap:14px}
+dialog h2{font-size:24px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label input,label select,label textarea{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;color:var(--ink)}
+label textarea{height:90px;padding:10px 12px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+[hidden]{display:none!important}
+.rlist{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.rlist button{background:var(--soft);text-align:left;font-weight:500;padding:8px 14px}
+.danger{background:var(--bad);color:#fff}
+.xcode{font:800 26px/1 Manrope,sans-serif;letter-spacing:.15em;margin-left:6px}
+.xerr{color:var(--bad);margin:0;font-weight:600}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.del{background:none;color:var(--bad);margin-right:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:9}
+#toast button{background:var(--acc);color:var(--accInk);min-height:36px}
+</style>
+<dialog id="dP"><form id="fP">
+  <h2 id="dPt">Nieuw project</h2>
+  <label>Naam<input id="pName" required maxlength="80"></label>
+  <p id="pErr" class="xerr" hidden></p>
+  <div class="two">
+    <label>Soort<select id="pType"></select></label>
+    <label>Budget (€)<input id="pBudget" type="number" min="0" step="1" inputmode="decimal"></label>
+  </div>
+  <div class="two">
+    <label>Start<input id="pStart" type="date"></label>
+    <label>Einddatum / deadline<input id="pEnd" type="date"></label>
+  </div>
+  <label>Status<select id="pStatus"><option value="actief">Actief</option><option value="klaar">Afgerond</option><option value="gepland">Gepland</option></select></label>
+  <label>Notities<textarea id="pNotes"></textarea></label>
+  <div class="foot"><button type="button" class="del" id="pDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
+</form></dialog>
+
+<dialog id="dT"><form id="fT">
+  <h2 id="dTt">Taak</h2>
+  <label>Wat moet er gebeuren?<input id="tTitle" required maxlength="140"></label>
+  <div class="two">
+    <label>Deadline<input id="tDue" type="date"></label>
+    <label>Herhalen<select id="tRec"><option value="">Niet</option><option value="dag">Dagelijks</option><option value="jaar">Elk jaar</option><option value="kwartaal">Elk kwartaal</option><option value="maand">Elke maand</option><option value="week">Elke week</option><option value="2week">Tweewekelijks</option></select></label>
+  </div>
+  <div class="two" id="tDaysRow" hidden><label>Weekdag<select id="tD1"></select></label><label id="tD2l">Tweede weekdag<select id="tD2"></select></label></div>
+  <div class="two">
+    <label>Kost (€)<input id="tCost" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Project<select id="tProj"></select></label>
+  </div>
+  <label>Wie<select id="tWho"><option value="">Nog niet toegewezen</option><option>Famm</option><option>L&amp;R</option><option>Lut</option><option>Rudi</option><option>Seb</option><option>Siebren</option><option>Andere</option></select></label>
+  <label>Volgt op (voorganger)<select id="tAfter"></select></label>
+  <label>Notities<textarea id="tNotes"></textarea></label>
+  <div class="foot"><button type="button" class="del" id="tDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
+</form></dialog>
+<dialog id="dX"><form id="fX">
+  <h2>Project verwijderen</h2>
+  <p id="xMsg" style="margin:0"></p>
+  <p style="margin:0">Typ deze code om te bevestigen: <b id="xCode" class="xcode"></b></p>
+  <label>Code<input id="xIn" inputmode="numeric" autocomplete="off" maxlength="4" required></label>
+  <p id="xErr" class="xerr" hidden>Verkeerde code. Het project is niet verwijderd.</p>
+  <div class="foot"><button type="button" class="btn2" data-close>Annuleren</button><button class="danger">Definitief verwijderen</button></div>
+</form></dialog>
+<dialog id="dR"><form id="fR">
+  <h2>Terugzetten uit back-up</h2>
+  <div id="rStep1"><p class="meta" style="margin:0 0 8px">Kies een back-upbestand (.json), bijvoorbeeld uit de map <b>back-ups</b> naast data.json.</p><input type="file" id="rFile" accept=".json,application/json"></div>
+  <div id="rStep2" hidden>
+    <p style="margin:0 0 8px">Je zet <b id="rName"></b> terug. Alle huidige projecten en taken worden vervangen door die uit de back-up. Eerst wordt automatisch een back-up van de huidige toestand gemaakt.</p>
+    <p style="margin:0 0 8px">Typ deze code om te bevestigen: <b id="rCode" class="xcode"></b></p>
+    <label>Code<input id="rIn" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+  </div>
+  <p id="rErr" class="xerr" hidden></p>
+  <div class="foot"><button type="button" class="btn2" data-close>Annuleren</button><button class="danger" id="rGo" hidden>Terugzetten</button></div>
+</form></dialog>
+<div id="toast" hidden><span id="toastMsg"></span><button id="undo">Ongedaan maken</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const pd=s=>new Date(s+'T00:00');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const shift=(s,r)=>{const d=pd(s);if(r==='dag')d.setDate(d.getDate()+1);else if(r==='week')d.setDate(d.getDate()+7);else if(r==='maand')d.setMonth(d.getMonth()+1);else if(r==='kwartaal')d.setMonth(d.getMonth()+3);else if(r==='jaar')d.setFullYear(d.getFullYear()+1);return ds(d)};
+const eur=n=>'€ '+Math.round(n||0).toLocaleString('nl-BE');
+const fd=s=>pd(s).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const ICON={
+ leaf:'<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ rings:'<circle cx="9" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 4h4l-2 3z" fill="currentColor"/>',
+ wrench:'<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L20 11l-9 9a2 2 0 0 1-3-3l9-9 .6.6a4 4 0 0 0-4.9-4.9l2.3 2.3-1.4 1.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ hammer:'<path d="M4 20l9-9M11 5l4-2 6 6-2 4-8-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+ house:'<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ party:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ person:'<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+};
+const TYPES={
+ tuin:{n:'Tuin',c:'#2f8a57',i:'leaf'},
+ feest:{n:'Huwelijk',c:'#c2477a',i:'rings'},
+ party:{n:'Feest',c:'#7b4fc4',i:'party'},
+ onderhoud:{n:'Onderhoud',c:'#2f6fb3',i:'wrench'},
+ verbouwing:{n:'Verbouwing',c:'#c9791e',i:'hammer'},
+ persoonlijk:{n:'Persoonlijk',c:'#0f8a8a',i:'person'},
+ overig:{n:'Overig',c:'#6b6f80',i:'house'}
+};
+const ico=t=>{const x=TYPES[t]||TYPES.overig;return `<span class="ico" style="background:${x.c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[x.i]}</svg></span>`};
+
+const TPL={
+ tuin:{name:'Tuinproject',tasks:[['Schets van de tuin maken',7],['Planten en materiaal kiezen',14],['Materiaal aankopen',21],['Grond voorbereiden',28],['Aanplanten',35],['Bewateringsschema opzetten',42]]},
+ feest:{name:'Ons huwelijk',tasks:[['Datum en budget vastleggen',14],['Gastenlijst opstellen',30],['Feestlocatie boeken',45],['Fotograaf boeken',60],['Catering kiezen',75],['Aangifte huwelijk bij de gemeente',90],['Trouwkleding kiezen',100],['Ringen kiezen',110],['Uitnodigingen versturen',120]]},
+ onderhoud:{name:'Onderhoud huis',tasks:[['Rookmelders testen',7,'maand'],['Filters dampkap reinigen',14,'kwartaal'],['Dakgoten reinigen',30,'jaar'],['Onderhoud verwarmingsketel',45,'jaar'],['Silicone voegen badkamer nakijken',60,'jaar']]}
+};
+
+const WHO=['Famm','L&R','Lut','Rudi','Seb','Siebren','Andere'];
+const DN=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const RL={dag:'dagelijks',week:'elke week','2week':'tweewekelijks',maand:'elke maand',kwartaal:'elk kwartaal',jaar:'elk jaar'};
+const mo=d=>(d+6)%7;
+function nextOn(s,days,incl){const d=pd(s);if(!incl)d.setDate(d.getDate()+1);for(let i=0;i<7;i++){if(days.includes(d.getDay()))break;d.setDate(d.getDate()+1)}return ds(d)}
+function nextDue(t){
+  const base=t.due||today(),days=(t.days||[]).map(Number),w=pd(base).getDay();
+  if(t.rec==='week'&&days.length)return nextOn(base,days.slice(0,1),false);
+  if(t.rec==='2week'){
+    const u=[...new Set(days)].sort((x,y)=>mo(x)-mo(y));
+    if(u.length===2){const [a,b]=u,gap=mo(b)-mo(a);
+      if(w===a)return addDays(base,gap);
+      if(w===b)return addDays(base,14-gap);
+      return nextOn(base,u,false)}
+    if(u.length===1&&w!==u[0])return nextOn(base,u,false);
+    return addDays(base,14)}
+  return shift(base,t.rec)}
+let P={},T={};
+let st={view:'home',pid:null,filt:'open',sort:'datum'};
+let q='';
+
+/* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
+const VERSIE='3.0 · 21 dec. 2026';
+const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
+const SCOPE='https://www.googleapis.com/auth/drive';
+const FOLDER_NAME='L&R Privé';
+let store=null,pendingDir=null,fileStamp=0,saveT=null,saving=false,dirty=false,lastSaved='',authNeeded=false;
+function idb(mode,fn){return new Promise((res,rej)=>{const r=indexedDB.open('lrprive',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>rej(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)}})}
+const kvGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
+const kvSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+const snapshot=()=>({app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T)});
+const mimeOf=n=>n.endsWith('.csv')?'text/csv':'application/json';
+
+/* -- lokale map via File System Access (Edge/Chrome op de laptop) -- */
+function localStore(h){return{
+  kind:'local',label:h.name+'\\data.json',backupLabel:h.name+'\\back-ups',
+  async read(){let fh;try{fh=await h.getFileHandle('data.json')}catch(e){return null}const f=await fh.getFile();return{text:await f.text(),stamp:f.lastModified}},
+  async peek(){try{const f=await (await h.getFileHandle('data.json')).getFile();return{stamp:f.lastModified}}catch(e){return null}},
+  async write(t){const fh=await h.getFileHandle('data.json',{create:true}),w=await fh.createWritable();await w.write(t);await w.close();return (await fh.getFile()).lastModified},
+  async writeFile(name,text,sub,skipIfExists){let d=h;if(sub)d=await h.getDirectoryHandle(sub,{create:true});if(skipIfExists){try{await d.getFileHandle(name);return}catch(e){}}const fh=await d.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(text);await w.close()}
+}}
+
+/* -- Google Drive via de Drive-API (aanmelden met Google) -- */
+const API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
+const canDrive=location.protocol==='https:';
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+function token(){const t=ss.get('gtok'),e=+ss.get('gexp')||0;return t&&Date.now()<e?t:null}
+function signIn(){
+  if(dirty)ls.set('pending',JSON.stringify(snapshot()));
+  const st=Math.random().toString(36).slice(2);ss.set('gstate',st);
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:redirectUri(),response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st,prompt:'select_account'});
+}
+function takeToken(){
+  if(!location.hash.includes('access_token')&&!location.hash.includes('error='))return;
+  const h=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search);
+  if(h.get('error'))return flash('Aanmelden bij Google mislukt: '+h.get('error'));
+  if(h.get('state')!==ss.get('gstate'))return flash('Aanmelden bij Google mislukt (ongeldige status).');
+  ss.set('gtok',h.get('access_token'));ss.set('gexp',String(Date.now()+((+h.get('expires_in')||3600)-60)*1000));ls.set('mode','drive');
+}
+async function gfetch(url,opt={}){
+  const t=token();if(!t)throw{auth:true};
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){ss.set('gtok',null);throw{auth:true}}
+  if(!r.ok)throw new Error('Google Drive '+r.status+': '+(await r.text()).slice(0,160));
+  return r;
+}
+const gq=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gfind(query){return ((await (await gfetch(API+'?'+new URLSearchParams({q:query+' and trashed=false',fields:'files(id,name,version)',pageSize:'50',spaces:'drive'}))).json()).files)||[]}
+async function gupload(name,text,parent){
+  const b='lrp'+Date.now(),mime=mimeOf(name);
+  const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:[parent],mimeType:mime})+'\r\n--'+b+'\r\nContent-Type: '+mime+'; charset=UTF-8\r\n\r\n'+text+'\r\n--'+b+'--';
+  return (await gfetch(UP+'?uploadType=multipart&fields=id,version',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+}
+async function gfolder(name,parent){
+  const f=await gfind("name='"+gq(name)+"' and '"+parent+"' in parents and mimeType='application/vnd.google-apps.folder'");if(f[0])return f[0].id;
+  return (await (await gfetch(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]})})).json()).id;
+}
+async function locateDrive(){
+  let folderId=ls.get('gfolder'),fileId=ls.get('gfile');
+  if(folderId&&fileId){try{await gfetch(API+'/'+fileId+'?fields=id,trashed');return{folderId,fileId}}catch(e){if(e.auth)throw e}}
+  const fs=(await gfind("name contains 'L&R Priv' and mimeType='application/vnd.google-apps.folder'")).filter(f=>f.name.normalize('NFC')===FOLDER_NAME.normalize('NFC'));
+  for(const f of fs){const d=await gfind("name='data.json' and '"+f.id+"' in parents");if(d[0]){ls.set('gfolder',f.id);ls.set('gfile',d[0].id);return{folderId:f.id,fileId:d[0].id}}}
+  return null;
+}
+function driveStore(folderId,fileId){const subs={};return{
+  kind:'drive',label:'Google Drive · '+FOLDER_NAME+'\\data.json',backupLabel:'Google Drive · '+FOLDER_NAME+'\\back-ups',
+  async read(){const m=await (await gfetch(API+'/'+fileId+'?fields=version')).json();const t=await (await gfetch(API+'/'+fileId+'?alt=media')).text();return{text:t,stamp:m.version}},
+  async peek(){return{stamp:(await (await gfetch(API+'/'+fileId+'?fields=version')).json()).version}},
+  async write(t){return (await (await gfetch(UP+'/'+fileId+'?uploadType=media&fields=version',{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:t})).json()).version},
+  async writeFile(name,text,sub,skipIfExists){let pid=folderId;if(sub)pid=subs[sub]||(subs[sub]=await gfolder(sub,folderId));if(skipIfExists&&(await gfind("name='"+gq(name)+"' and '"+pid+"' in parents")).length)return;await gupload(name,text,pid)}
+}}
+
+/* -- gemeenschappelijk -- */
+async function readData(){
+  const r=await store.read();
+  if(!r){P={};T={};fileStamp=0;lastSaved='';return false}
+  const d=r.text.trim()?JSON.parse(r.text):{projects:[],tasks:[]};
+  P={};T={};(d.projects||[]).forEach(p=>p?.id&&(P[p.id]=p));(d.tasks||[]).forEach(t=>t?.id&&(T[t.id]=t));
+  fileStamp=r.stamp;lastSaved=r.text;return true;
+}
+let dailyDone='';
+async function dailyBackup(){const d=today();if(dailyDone===d||!lastSaved)return;dailyDone=d;try{await store.writeFile('auto '+d+'.json',lastSaved,'back-ups',true)}catch(e){if(e?.auth)throw e}}
+async function saveNow(force){
+  if(!store)return;saving=true;
+  try{
+    if(!force&&fileStamp){const c=await store.peek();if(c&&c.stamp!==fileStamp){const r=await store.read();if(r.text!==lastSaved){saving=false;return conflict()}fileStamp=r.stamp}}
+    await dailyBackup();
+    const txt=JSON.stringify(snapshot(),null,1);
+    fileStamp=await store.write(txt);lastSaved=txt;dirty=false;ls.set('pending',null);
+  }catch(e){if(e?.auth)needAuth();else flash('Bewaren mislukt: '+(e?.message||e))}
+  saving=false;setStatus();
+}
+function schedule(){dirty=true;setStatus();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),500)}
+function put(col,obj){(col==='projects'?P:T)[obj.id]=obj;render();schedule()}
+function del(col,id){delete (col==='projects'?P:T)[id];render();schedule()}
+function setStatus(){$('bkInfo').textContent=store?'Gegevens: '+store.label+' · '+(authNeeded?'niet bewaard: opnieuw aanmelden':dirty?'bewaren…':'alles bewaard'):''}
+function banner(msg,btns){const m=$('mode');m.textContent=msg+' ';btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{m.hidden=true;f()};m.append(b)});m.hidden=false}
+function needAuth(){authNeeded=true;setStatus();if(dirty)ls.set('pending',JSON.stringify(snapshot()));banner('Je aanmelding bij Google is verlopen.',[['Opnieuw aanmelden',signIn]])}
+function conflict(){
+  banner('data.json werd intussen elders gewijzigd (bv. op een ander toestel). ',[
+    ['Herladen (mijn laatste wijziging vervalt)',async()=>{await readData();dirty=false;ls.set('pending',null);render();setStatus()}],
+    ['Mijn versie bewaren',()=>saveNow(true)]]);
+}
+async function checkExternal(){
+  if(!store||dirty||saving||authNeeded)return;
+  try{const c=await store.peek();if(c&&c.stamp!==fileStamp){const r=await store.read();if(r.text!==lastSaved){await readData();render();flash('Nieuwe gegevens ingeladen uit data.json.')}else fileStamp=r.stamp}}catch(e){if(e?.auth)needAuth()}
+}
+addEventListener('focus',checkExternal);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExternal()});
+addEventListener('beforeunload',e=>{if(dirty&&!authNeeded){saveNow();e.preventDefault();e.returnValue=''}});
+async function openStore(s){
+  store=s;pendingDir=null;authNeeded=false;
+  try{
+    if(!(await readData())){await saveNow(true);flash('Nieuw bestand data.json aangemaakt.')}
+    const pend=ls.get('pending');
+    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
+  }catch(e){store=null;if(e?.auth){render();return}flash('data.json kon niet gelezen worden: '+(e?.message||e));return render()}
+  setStatus();render();
+}
+async function pickDir(){try{const h=await showDirectoryPicker({id:'lrprive',mode:'readwrite'});await kvSet('dir',h);ls.set('mode','local');openStore(localStore(h))}catch(e){}}
+async function reopen(){try{if((await pendingDir.requestPermission({mode:'readwrite'}))==='granted'){ls.set('mode','local');openStore(localStore(pendingDir))}}catch(e){flash('Geen toegang tot de map.')}}
+async function openDrive(){
+  if(!token())return signIn();
+  try{const f=await locateDrive();if(!f)return flash('Map “'+FOLDER_NAME+'” met data.json niet gevonden in je Google Drive.');await openStore(driveStore(f.folderId,f.fileId))}
+  catch(e){if(e?.auth)return signIn();flash('Google Drive: '+(e?.message||e))}
+}
+function renderConnect(){
+  ['sP','sO','sL','sB'].forEach(i=>$(i).textContent='–');
+  const local=!!window.showDirectoryPicker,mode=ls.get('mode');
+  const bLocal=local?(pendingDir?`<button class="pri" id="reopen">Open map “${esc(pendingDir.name)}”</button><button class="btn2" id="pick">Andere map kiezen</button>`:`<button class="${mode==='drive'?'btn2':'pri'}" id="pick">Lokale map kiezen</button>`):'';
+  const bDrive=canDrive?`<button class="${mode==='drive'||!local?'pri':'btn2'}" id="gdrive">${token()?'Open via Google Drive':'Aanmelden bij Google Drive'}</button>`:'';
+  $('main').innerHTML=`<div class="empty"><h2>Gegevens openen</h2><p class="meta">De app bewaart alles in <b>data.json</b> in de map <b>AI_APPS\\L&amp;R Privé</b> van je Google Drive.${local?' Op de laptop open je die map rechtstreeks.':''}${canDrive?' Op iPad of iPhone meld je je aan bij Google.':''}</p>${!local&&!canDrive?'<p class="meta">Open de app in Microsoft Edge of Google Chrome, of via het webadres op GitHub.</p>':''}<div class="acts" style="justify-content:center;margin-top:16px">${mode==='drive'?bDrive+bLocal:bLocal+bDrive}</div></div>`;
+}
+
+/* ---------- toast + undo ---------- */
+let undoFn=null,tt;
+function flash(msg,fn){$('toastMsg').textContent=msg;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('undo').onclick=()=>{$('toast').hidden=true;undoFn&&undoFn()};
+
+/* ---------- berekeningen ---------- */
+const tasksOf=pid=>Object.values(T).filter(t=>t.projectId===pid);
+const late=t=>!t.done&&t.due&&t.due<today();
+function pStats(p){
+  const ts=tasksOf(p.id),done=ts.filter(t=>t.done).length,open=ts.length-done;
+  const spent=ts.reduce((a,t)=>a+(+t.cost||0),0);
+  const next=ts.filter(t=>!t.done&&t.due).sort((a,b)=>a.due<b.due?-1:1)[0];
+  return {n:ts.length,done,open,spent,next,late:ts.filter(late).length};
+}
+function chips(t,showProj){
+  const c=[];const td=today();
+  if(t.who)c.push(`<span class="chip who">${esc(t.who)}</span>`);
+  if(t.due){const cls=late(t)?'late':(!t.done&&t.due<=addDays(td,7)?'soon':'');c.push(`<span class="chip ${cls}">${late(t)?'te laat · ':''}${esc(fd(t.due))}</span>`)}
+  const a=t.after&&T[t.after];
+  if(a)c.push(`<span class="chip ${!a.done&&!t.done?'wait':'next'}">${a.done?'na':'wacht op'}: ${esc(a.title)}</span>`);
+  const nx=Object.values(T).filter(x=>x.after===t.id&&!x.done);
+  if(nx.length&&!t.done)c.push(`<span class="chip next">→ ${esc(nx.map(x=>x.title).join(', '))}</span>`);
+  if(t.rec)c.push(`<span class="chip">↻ ${esc(RL[t.rec]||t.rec)}${(t.rec==='week'||t.rec==='2week')&&t.days?.length?' ('+esc(t.days.map(d=>DN[d].slice(0,2)).join(', '))+')':''}</span>`);
+  if(+t.cost)c.push(`<span class="chip cost">${esc(eur(t.cost))}</span>`);
+  if(showProj&&P[t.projectId])c.push(`<span class="chip">${esc(P[t.projectId].name)}</span>`);
+  return c.join('');
+}
+const taskRow=(t,showProj)=>`<div class="t ${t.done?'done':''} ${t.after&&T[t.after]&&!T[t.after].done&&!t.done?'wait':''}" data-id="${esc(t.id)}">
+  <input type="checkbox" ${t.done?'checked':''} ${t.after&&T[t.after]&&!T[t.after].done&&!t.done?'title="Wacht op voorganger"':''} aria-label="Afvinken: ${esc(t.title)}" data-tick="${esc(t.id)}">
+  <div class="tt"><b>${esc(t.title)}</b><div class="chips">${chips(t,showProj)}</div>${t.notes?`<span class="pn">${esc(t.notes)}</span>`:''}</div>
+  <button class="ed" data-edit="${esc(t.id)}" aria-label="Bewerk ${esc(t.title)}">Bewerk</button></div>`;
+const match=(...s)=>!q||s.join(' ').toLowerCase().includes(q);
+
+/* ---------- weergaven ---------- */
+function render(){
+  if(!store)return renderConnect();
+  const ps=Object.values(P),ts=Object.values(T);
+  const act=ps.filter(p=>p.status!=='klaar');
+  $('sP').textContent=act.length;
+  $('sO').textContent=ts.filter(t=>!t.done).length;
+  const l=ts.filter(late).length;$('sL').textContent=l;$('sLw').className=l?'warn':'';
+  const spent=ts.reduce((a,t)=>a+(+t.cost||0),0),bud=act.reduce((a,p)=>a+(+p.budget||0),0);
+  $('sB').textContent=bud?Math.round(spent/bud*100)+'%':eur(spent);
+  if(st.view==='proj'&&!P[st.pid])st.view='home';
+  document.querySelectorAll('nav .tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===st.view));
+  const pt=$('projTab');pt.hidden=st.view!=='proj';if(st.view==='proj')pt.textContent=P[st.pid].name;
+  $('main').innerHTML=st.view==='agenda'?vAgenda():st.view==='proj'?vProj(P[st.pid]):vHome();
+}
+
+function vHome(){
+  const ps=Object.values(P).filter(p=>match(p.name,p.notes,TYPES[p.type]?.n));
+  if(!Object.keys(P).length)return `<div class="empty"><h2>Nog geen projecten</h2><p class="meta">Klik op “+ Nieuw project” om te beginnen.</p></div>`;
+  const order={actief:0,gepland:1,klaar:2};
+  ps.sort((a,b)=>(order[a.status]??0)-(order[b.status]??0)||(a.name>b.name?1:-1));
+  const card=p=>{const s=pStats(p),pct=s.n?Math.round(s.done/s.n*100):0,b=+p.budget||0,bp=b?Math.min(100,s.spent/b*100):0;
+    return `<button class="pc" data-open="${esc(p.id)}">
+      <div class="ph">${ico(p.type)}<div><h3>${esc(p.name)}</h3><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.status==='klaar'?' · afgerond':p.status==='gepland'?' · gepland':''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
+      <div><div class="row2"><span>${s.done}/${s.n} taken klaar</span><span>${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      ${b?`<div><div class="row2"><span>${esc(eur(s.spent))} van ${esc(eur(b))}</span><span>${s.spent>b?'over budget':''}</span></div><div class="bar ${s.spent>b?'over':''}"><i style="width:${bp}%;background:${s.spent>b?'':'var(--acc)'}"></i></div></div>`:''}
+      <div class="meta">${s.late?`<span class="chip late">${s.late} te laat</span> `:''}${s.next?'Volgende: '+esc(s.next.title)+(s.next.who?' <span class="chip who">'+esc(s.next.who)+'</span>':'')+' · '+esc(fd(s.next.due)):s.open?s.open+' open taken':'Niets open'}</div>
+    </button>`};
+  return `<div class="grid">${ps.map(card).join('')||'<p class="meta">Geen projecten gevonden.</p>'}</div>`;
+}
+
+function cmp(a,b){
+  const L=(x,y)=>String(x).localeCompare(String(y),'nl',{sensitivity:'base'});
+  const D=(x,y)=>{x=x||'9999';y=y||'9999';return x<y?-1:x>y?1:0};
+  if(st.sort==='taak')return L(a.title,b.title)||D(a.due,b.due);
+  if(st.sort==='wie')return (!a.who-!b.who)||L(a.who||'',b.who||'')||D(a.due,b.due)||L(a.title,b.title);
+  return D(a.due,b.due)||L(a.title,b.title);
+}
+const sortBar=()=>`<div class="filt"><span class="meta" style="align-self:center">Sorteer op:</span>${[['datum','Datum'],['taak','Taaknaam'],['wie','Naam']].map(([k,n])=>`<button data-sort="${k}" aria-pressed="${(st.sort||'datum')===k}">${n}</button>`).join('')}</div>`;
+
+function vAgenda(){
+  const td=today(),wk=addDays(td,7);
+  const open=Object.values(T).filter(t=>!t.done&&match(t.title,t.notes,t.who,P[t.projectId]?.name)).sort(cmp);
+  const g=[['Te laat',open.filter(t=>t.due&&t.due<td)],['Deze week',open.filter(t=>t.due&&t.due>=td&&t.due<=wk)],['Later',open.filter(t=>t.due&&t.due>wk)],['Zonder datum',open.filter(t=>!t.due)]];
+  const out=g.filter(x=>x[1].length).map(([n,l])=>`<h2 class="sec">${n} <span class="meta">(${l.length})</span></h2><div class="list">${l.map(t=>taskRow(t,true)).join('')}</div>`).join('');
+  return out?sortBar()+out:'<div class="empty"><h2>Alles bij</h2><p class="meta">Geen openstaande taken.</p></div>';
+}
+
+function vProj(p){
+  const s=pStats(p),b=+p.budget||0;
+  let ts=tasksOf(p.id).filter(t=>match(t.title,t.notes,t.who));
+  if(st.filt==='open')ts=ts.filter(t=>!t.done);else if(st.filt==='klaar')ts=ts.filter(t=>t.done);else if(st.filt==='herhaal')ts=ts.filter(t=>t.rec&&!t.done);
+  ts.sort((a,b)=>(a.done-b.done)||cmp(a,b));
+  const f=[['open','Open'],['alles','Alles'],['herhaal','Wederkerend'],['klaar','Klaar']].map(([k,n])=>`<button data-filt="${k}" aria-pressed="${st.filt===k}">${n}</button>`).join('');
+  return `<div class="ph2"><div class="ph">${ico(p.type)}<div><h2>${esc(p.name)}</h2><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.start?' · vanaf '+esc(fd(p.start)):''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
+    <div class="acts"><button class="btn2" id="editP">Project bewerken</button></div></div>
+   <div class="kpis">
+    <div><span class="meta">Voortgang</span><b>${s.n?Math.round(s.done/s.n*100):0}%</b><div class="bar"><i style="width:${s.n?s.done/s.n*100:0}%"></i></div></div>
+    <div><span class="meta">Kosten${b?' / budget':''}</span><b>${esc(eur(s.spent))}${b?' / '+esc(eur(b)):''}</b>${b?`<div class="bar ${s.spent>b?'over':''}"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div>`:''}</div>
+    <div><span class="meta">Open / te laat</span><b>${s.open} / ${s.late}</b></div>
+   </div>
+   <form class="add" id="qa"><input id="qaIn" placeholder="Nieuwe taak, bv. Planten water geven, Lut, 25/12/2026" aria-label="Nieuwe taak"><button class="pri">Toevoegen</button></form>
+   <div class="filt">${f}</div>
+   ${sortBar()}
+   <div class="list">${ts.map(t=>taskRow(t)).join('')||'<div class="t meta">Geen taken in deze lijst.</div>'}</div>
+   ${p.notes?`<div class="notes">${esc(p.notes)}</div>`:''}`;
+}
+
+/* ---------- acties ---------- */
+function go(v,pid){st.view=v;if(pid)st.pid=pid;if(v==='proj')st.filt='open';render();scrollTo(0,0)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.v)});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+
+function tick(id){
+  const t=T[id];if(!t)return;
+  const pre=t.after&&T[t.after];
+  if(!t.done&&pre&&!pre.done){render();return flash('Nog niet mogelijk: eerst “'+pre.title+'” afwerken'+(pre.who?' ('+pre.who+')':'')+'.')}
+  const doneNx=Object.values(T).filter(x=>x.after===t.id&&x.done);
+  if(t.done&&doneNx.length){render();return flash('Kan niet heropenen: opvolger “'+doneNx[0].title+'” is al klaar.')}
+  const nt={...t,done:!t.done,doneAt:!t.done?today():null};
+  put('tasks',nt);
+  if(nt.done&&t.rec){
+    const base=t.due||today();
+    put('tasks',{...t,id:uid(),done:false,doneAt:null,cost:'',due:nextDue(t),created:Date.now()});
+    flash('Klaar. Volgende keer staat gepland op '+fd(nextDue(t))+'.');
+  }
+  if(nt.done){const nx=Object.values(T).filter(x=>x.after===t.id&&!x.done);if(nx.length)flash((t.rec?'Klaar. Volgende keer: '+fd(nextDue(t))+'. ':'Klaar. ')+'Volgende stap: '+nx.map(x=>x.title+(x.who?' ('+x.who+')':'')).join(', '))}
+}
+const findName=(n,skip)=>Object.values(P).find(p=>p.id!==skip&&(p.name||'').trim().toLowerCase()===String(n||'').trim().toLowerCase());
+function fromTpl(k){
+  if(k==='feest'){const h=Object.values(P).find(p=>p.type==='feest');if(h){go('proj',h.id);return flash('Er is al een huwelijksproject (“'+h.name+'”). Ik heb het voor je geopend.')}}
+  const ex=findName(TPL[k].name);
+  if(ex){go('proj',ex.id);return flash('Project “'+ex.name+'” bestaat al. Ik heb het voor je geopend.')}
+  openP(null,k);
+}
+function createTplTasks(k,pid){
+  const td=today();
+  TPL[k].tasks.forEach(([title,off,rec],i)=>put('tasks',{id:uid()+i,projectId:pid,title,due:addDays(td,off),rec:rec||'',cost:'',notes:'',done:false,created:Date.now()+i}));
+}
+$('main').addEventListener('click',e=>{
+  if(e.target.id==='pick')return pickDir();
+  if(e.target.id==='reopen')return reopen();
+  if(e.target.id==='gdrive')return openDrive();
+  const o=e.target.closest('[data-open]');if(o)return go('proj',o.dataset.open);
+  const ed=e.target.closest('[data-edit]');if(ed)return openT(ed.dataset.edit);
+  const so=e.target.closest('[data-sort]');if(so){st.sort=so.dataset.sort;return render()}
+  const fl=e.target.closest('[data-filt]');if(fl){st.filt=fl.dataset.filt;return render()}
+  if(e.target.id==='editP')return openP(st.pid);
+});
+$('main').addEventListener('change',e=>{if(e.target.dataset.tick)tick(e.target.dataset.tick)});
+$('main').addEventListener('submit',e=>{
+  if(e.target.id!=='qa')return;e.preventDefault();
+  const v=$('qaIn').value.trim();if(!v)return;
+  const parts=v.split(',');let who='',due='';
+  while(parts.length>1&&(!who||!due)){
+    const x=parts[parts.length-1].trim();
+    const m=x.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{4}|\d{2}))?$/);
+    if(m&&!due){
+      let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;
+      const d=new Date(y,+m[2]-1,+m[1]);
+      if(d.getDate()!==+m[1]||d.getMonth()!==+m[2]-1)return flash('“'+x+'” is geen geldige datum. Gebruik dag/maand/jaar, bv. 25/12/2026.');
+      if(!m[3]&&ds(d)<today())d.setFullYear(y+1);
+      due=ds(d);parts.pop();continue;
+    }
+    const hit=!who&&WHO.find(w=>w.toLowerCase()===x.toLowerCase());
+    if(hit){who=hit;parts.pop();continue}
+    if(!who&&!due&&x&&!/\s/.test(x))flash('“'+x+'” is geen bekende naam of datum: het staat nu in de titel.');
+    break;
+  }
+  const title=parts.join(',').trim();
+  if(!title)return;
+  put('tasks',{id:uid(),projectId:st.pid,title,who,due,rec:'',cost:'',notes:'',done:false,created:Date.now()});
+  $('qaIn').value='';
+  setTimeout(()=>$('qaIn')?.focus(),0);
+});
+
+/* project dialoog */
+$('pType').innerHTML=Object.entries(TYPES).sort((a,b)=>(a[0]==='overig')-(b[0]==='overig')||a[1].n.localeCompare(b[1].n,'nl')).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+let editP=null;
+let pendTpl=null;
+function openP(id,tpl){
+  editP=id||null;pendTpl=id?null:(tpl||null);
+  const p=id?P[id]:{type:tpl||'overig',status:'actief',start:today(),name:tpl?TPL[tpl].name:''};
+  $('dPt').textContent=id?'Project bewerken':tpl?'Nieuw project vanuit sjabloon':'Nieuw project';
+  $('pErr').hidden=true;
+  $('pName').value=p.name||'';$('pType').value=p.type||'overig';$('pBudget').value=p.budget||'';
+  $('pStart').value=p.start||'';$('pEnd').value=p.end||'';$('pStatus').value=p.status||'actief';$('pNotes').value=p.notes||'';
+  $('pDel').hidden=!id;$('dP').showModal();
+}
+$('newProj').onclick=()=>openP();
+$('fP').addEventListener('submit',e=>{
+  e.preventDefault();
+  const dup=findName($('pName').value,editP);
+  if(dup){$('pErr').textContent='Er bestaat al een project “'+dup.name+'”. Kies een andere naam.';$('pErr').hidden=false;$('pName').focus();return}
+  const hw=$('pType').value==='feest'&&Object.values(P).find(p=>p.type==='feest'&&p.id!==editP);
+  if(hw){$('pErr').textContent='Er bestaat al een huwelijksproject: “'+hw.name+'”. De soort Huwelijk kan maar één keer voorkomen.';$('pErr').hidden=false;$('pType').focus();return}
+  const id=editP||uid();
+  put('projects',{...(P[id]||{created:Date.now()}),id,name:$('pName').value.trim(),type:$('pType').value,budget:$('pBudget').value,start:$('pStart').value,end:$('pEnd').value,status:$('pStatus').value,notes:$('pNotes').value});
+  if(!editP&&pendTpl)createTplTasks(pendTpl,id);pendTpl=null;
+  $('dP').close();e.target.reset();if(!editP)go('proj',id);
+});
+let xCode='',xPid=null;
+$('pDel').onclick=()=>{
+  const p=P[editP];if(!p)return;$('dP').close();
+  xPid=p.id;xCode=String(Math.floor(1000+Math.random()*9000));
+  $('xCode').textContent=xCode;
+  $('xMsg').textContent='“'+p.name+'” en de '+tasksOf(p.id).length+' taken ervan worden verwijderd.';
+  $('xIn').value='';$('xErr').hidden=true;$('dX').showModal();
+};
+$('fX').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('xIn').value.trim()!==xCode){$('xErr').hidden=false;$('xIn').select();return}
+  const p=P[xPid],ts=tasksOf(xPid);$('dX').close();if(!p)return;
+  ts.forEach(t=>del('tasks',t.id));del('projects',p.id);go('home');
+  flash('Project “'+p.name+'” verwijderd.',()=>{put('projects',p);ts.forEach(t=>put('tasks',t))});
+});
+
+/* taak dialoog */
+let editT=null;
+const DOPT=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${DN[d]}</option>`).join('');
+$('tD1').innerHTML=DOPT;$('tD2').innerHTML=DOPT;
+function showDays(){const r=$('tRec').value;$('tDaysRow').hidden=!(r==='week'||r==='2week');$('tD2l').hidden=r!=='2week'}
+$('tRec').addEventListener('change',showDays);
+function leadsTo(from,target){let x=from,n=0;while(x&&n++<500){if(x===target)return true;x=T[x]?.after}return false}
+function fillAfter(pid,self){
+  const opts=Object.values(T).filter(x=>x.projectId===pid&&x.id!==self&&!leadsTo(x.id,self)).sort((a,b)=>a.title.localeCompare(b.title,'nl'));
+  $('tAfter').innerHTML='<option value="">Geen</option>'+opts.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}${x.done?' (klaar)':''}</option>`).join('');
+}
+function openT(id){
+  editT=id;const t=T[id];
+  $('tProj').innerHTML=Object.values(P).sort((a,b)=>(a.name||'').localeCompare(b.name||'','nl')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('tTitle').value=t.title||'';$('tDue').value=t.due||'';$('tRec').value=t.rec||'';$('tCost').value=t.cost||'';$('tProj').value=t.projectId;$('tNotes').value=t.notes||'';$('tWho').value=t.who||'';$('tD1').value=String((t.days||[])[0]??1);$('tD2').value=String((t.days||[])[1]??4);showDays();
+  fillAfter(t.projectId,id);$('tAfter').value=t.after&&T[t.after]?t.after:'';
+  $('tProj').onchange=()=>fillAfter($('tProj').value,id);
+  $('dT').showModal();
+}
+$('fT').addEventListener('submit',e=>{
+  e.preventDefault();const t=T[editT];if(!t)return $('dT').close();
+  const rec=$('tRec').value,days=rec==='week'?[+$('tD1').value]:rec==='2week'?[+$('tD1').value,+$('tD2').value]:[];
+  let due=$('tDue').value;if(days.length&&(!due||!days.includes(pd(due).getDay())))due=nextOn(due||today(),days,true);
+  put('tasks',{...t,title:$('tTitle').value.trim(),due,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value});
+  $('dT').close();
+});
+$('tDel').onclick=()=>{const t=T[editT];$('dT').close();del('tasks',t.id);flash('Taak verwijderd.',()=>put('tasks',t))};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+/* ---------- back-ups (lokaal, submap back-ups) ---------- */
+const stamp=()=>{const d=new Date();return ds(d)+' '+pad(d.getHours())+'u'+pad(d.getMinutes())};
+function toCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const h=['Project','Soort','Taak','Wie','Deadline','Herhaling','Weekdagen','Kost','Status','Voorganger','Notities'];
+  const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
+  return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
+let busy=false;
+async function backup(reason){
+  const s=stamp();
+  await store.writeFile('L&R Privé back-up '+s+(reason?' ('+reason+')':'')+'.json',JSON.stringify(snapshot(),null,1),'back-ups');
+  if(!reason)await store.writeFile('L&R Privé taken '+s+'.csv',toCsv(),'back-ups');
+}
+$('bkBtn').onclick=async()=>{
+  if(!store)return flash('Open eerst je gegevens.');if(busy)return;busy=true;
+  try{await backup();flash('Back-up bewaard in “'+store.backupLabel+'”.')}catch(e){if(e?.auth)needAuth();else flash('Back-up mislukt: '+(e?.message||e))}
+  busy=false;
+};
+let rData=null,rCode='';
+const rErr=m=>{$('rErr').textContent=m;$('rErr').hidden=false};
+$('rsBtn').onclick=()=>{
+  if(!store)return flash('Open eerst je gegevens.');
+  rData=null;$('rFile').value='';$('rStep1').hidden=false;$('rStep2').hidden=true;$('rGo').hidden=true;$('rErr').hidden=true;$('dR').showModal();
+};
+$('rFile').onchange=async()=>{
+  const f=$('rFile').files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.projects)||!Array.isArray(j.tasks))throw 0;
+    rData=j;rCode=String(Math.floor(1000+Math.random()*9000));
+    $('rName').textContent=f.name+' ('+j.projects.length+' projecten, '+j.tasks.length+' taken)';$('rCode').textContent=rCode;$('rIn').value='';
+    $('rStep1').hidden=true;$('rStep2').hidden=false;$('rGo').hidden=false;$('rErr').hidden=true;$('rIn').focus();
+  }catch(e){rErr('Dit is geen geldig back-upbestand van L&R Privé.')}
+};
+$('fR').addEventListener('submit',async e=>{
+  e.preventDefault();if(!rData||busy)return;
+  if($('rIn').value.trim()!==rCode)return rErr('Verkeerde code. Er is niets teruggezet.');
+  busy=true;
+  try{
+    await backup('voor terugzetten');
+    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));
+    await saveNow(true);$('dR').close();go('home');
+    flash('Teruggezet: '+rData.projects.length+' projecten en '+rData.tasks.length+' taken.');
+  }catch(x){if(x?.auth){$('dR').close();needAuth()}else rErr('Terugzetten mislukt: '+(x?.message||x))}
+  busy=false;
+});
+
+/* ---------- opstarten ---------- */
+async function start(){
+  $('ver').textContent='L&R Privé · versie '+VERSIE;
+  takeToken();
+  const mode=ls.get('mode');
+  if(canDrive&&mode==='drive'&&token()){render();return openDrive()}
+  if(window.showDirectoryPicker&&mode!=='drive'){
+    const h=await kvGet('dir');
+    if(h){try{if((await h.queryPermission({mode:'readwrite'}))==='granted')return openStore(localStore(h))}catch(e){}pendingDir=h}
+  }
+  render();
+}
+start();
+}
+</script>
+</body>
+</html>
