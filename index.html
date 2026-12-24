@@ -129,9 +129,11 @@ main{padding:28px 0 60px}
 .filt button{background:var(--soft);min-height:36px;padding:0 14px;font-weight:500}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
-.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kpis b{display:block;font:800 26px/1.1 Manrope,sans-serif}
 @media(max-width:600px){.kpis{grid-template-columns:1fr}}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:800px){.kpis.k4{grid-template-columns:1fr 1fr}}
 .notes{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px;color:var(--mute)}
 .pn{font-size:13px;color:var(--mute)}
 </style>
@@ -146,6 +148,29 @@ label input,label select,label textarea{height:44px;border:1px solid var(--line)
 label textarea{height:90px;padding:10px 12px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 [hidden]{display:none!important}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+label.chk input{width:22px;height:22px;accent-color:var(--ok)}
+.ptabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:0 0 20px}
+.ptabs button{background:none;border-radius:10px 10px 0 0;color:var(--mute)}
+.ptabs button[aria-pressed=true]{background:var(--hero);color:#fff}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{background:none;border-radius:0;min-height:38px;padding:0 10px;font-weight:500;font-size:14px;color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true].ja{background:var(--ok);color:#fff}
+.seg button[aria-pressed=true].nee{background:var(--bad);color:#fff}
+.inv{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);flex:none}
+.inv input{width:20px;height:20px;accent-color:var(--ok)}
+.t.g{flex-wrap:wrap}
+.pbtn{background:none;border:1px dashed var(--mute);border-radius:6px;min-height:28px;padding:0 8px;font-size:13px;font-weight:500;color:var(--mute)}
+.pbtn.on{border:1px solid var(--line);color:var(--ink)}
+.t.g .tt{flex:1 1 220px}
+@media(max-width:600px){.t.g .tt{flex-basis:100%}.t.g .ed{margin-left:auto}}
+.grph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gsel{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+.gtab{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.gtab th,.gtab td{padding:8px 12px;text-align:left;border-top:1px solid var(--line)}
+.gtab th{font-size:13px;color:var(--mute);font-weight:600;border-top:0}
+.gtab td.n,.gtab th.n{text-align:right}
 .rlist{display:grid;gap:6px;max-height:50vh;overflow:auto}
 .rlist button{background:var(--soft);text-align:left;font-weight:500;padding:8px 14px}
 .danger{background:var(--bad);color:#fff}
@@ -173,6 +198,35 @@ label textarea{height:90px;padding:10px 12px;resize:vertical}
   <div class="foot"><button type="button" class="del" id="pDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
 </form></dialog>
 
+<dialog id="dG"><form id="fG">
+  <h2 id="dGt">Gast</h2>
+  <label>Naam<input id="gName" required maxlength="100"></label>
+  <div class="two">
+    <label>Categorie<input id="gGroup" list="gGroups" maxlength="60" placeholder="bv. Vrienden-1"></label>
+    <label>Categorie 2<input id="gCat2" list="gCat2s" maxlength="60" placeholder="bv. VMOL"></label>
+  </div>
+  <label>Partner (niet verplicht)<select id="gPartner"></select></label>
+  <div class="two">
+    <label>Plaats<select id="gSeat"><option value="">Onbekend</option><option value="staan">Staan</option><option value="zitten">Zitten</option></select></label>
+    <label>Aanwezigheid<select id="gRsvp"><option value="">Geen antwoord</option><option value="ja">Komt</option><option value="nee">Komt niet</option></select></label>
+  </div>
+  <datalist id="gGroups"></datalist><datalist id="gCat2s"></datalist>
+  <label class="chk"><input type="checkbox" id="gInv"> Uitnodiging verstuurd</label>
+  <label>Adres<input id="gAddr" maxlength="200"></label>
+  <div class="two">
+    <label>E-mail<input id="gMail" type="email" maxlength="120"></label>
+    <label>Telefoon<input id="gTel" type="tel" maxlength="40"></label>
+  </div>
+  <label>Dieetwensen / allergieën<input id="gDiet" maxlength="200" placeholder="bv. vegetarisch, notenallergie"></label>
+  <label>Notities<textarea id="gNotes"></textarea></label>
+  <div class="foot"><button type="button" class="del" id="gDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
+</form></dialog>
+<dialog id="dPk"><form id="fPk">
+  <h2 id="pkT">Partner kiezen</h2>
+  <input id="pkQ" type="search" placeholder="Zoek een naam…" aria-label="Zoek een naam" autocomplete="off" style="height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px">
+  <div id="pkList" class="rlist"></div>
+  <div class="foot"><button type="button" class="del" id="pkNone">Geen partner</button><button type="button" class="btn2" data-close>Annuleren</button></div>
+</form></dialog>
 <dialog id="dT"><form id="fT">
   <h2 id="dTt">Taak</h2>
   <label>Wat moet er gebeuren?<input id="tTitle" required maxlength="140"></label>
@@ -268,12 +322,12 @@ function nextDue(t){
     if(u.length===1&&w!==u[0])return nextOn(base,u,false);
     return addDays(base,14)}
   return shift(base,t.rec)}
-let P={},T={};
-let st={view:'home',pid:null,filt:'open',sort:'datum'};
+let P={},T={},G={};
+let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle',ggroup:''};
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='3.0 · 21 dec. 2026';
+const VERSIE='3.4 · 24 dec. 2026';
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
 const FOLDER_NAME='L&R Privé';
@@ -283,7 +337,7 @@ const kvGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
 const kvSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
-const snapshot=()=>({app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T)});
+const snapshot=()=>({app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G)});
 const mimeOf=n=>n.endsWith('.csv')?'text/csv':'application/json';
 
 /* -- lokale map via File System Access (Edge/Chrome op de laptop) -- */
@@ -348,9 +402,10 @@ function driveStore(folderId,fileId){const subs={};return{
 /* -- gemeenschappelijk -- */
 async function readData(){
   const r=await store.read();
-  if(!r){P={};T={};fileStamp=0;lastSaved='';return false}
+  if(!r){P={};T={};G={};fileStamp=0;lastSaved='';return false}
   const d=r.text.trim()?JSON.parse(r.text):{projects:[],tasks:[]};
   P={};T={};(d.projects||[]).forEach(p=>p?.id&&(P[p.id]=p));(d.tasks||[]).forEach(t=>t?.id&&(T[t.id]=t));
+  G={};(d.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
   fileStamp=r.stamp;lastSaved=r.text;return true;
 }
 let dailyDone='';
@@ -366,8 +421,9 @@ async function saveNow(force){
   saving=false;setStatus();
 }
 function schedule(){dirty=true;setStatus();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),500)}
-function put(col,obj){(col==='projects'?P:T)[obj.id]=obj;render();schedule()}
-function del(col,id){delete (col==='projects'?P:T)[id];render();schedule()}
+const bag=col=>col==='projects'?P:col==='guests'?G:T;
+function put(col,obj){bag(col)[obj.id]=obj;render();schedule()}
+function del(col,id){delete bag(col)[id];render();schedule()}
 function setStatus(){$('bkInfo').textContent=store?'Gegevens: '+store.label+' · '+(authNeeded?'niet bewaard: opnieuw aanmelden':dirty?'bewaren…':'alles bewaard'):''}
 function banner(msg,btns){const m=$('mode');m.textContent=msg+' ';btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{m.hidden=true;f()};m.append(b)});m.hidden=false}
 function needAuth(){authNeeded=true;setStatus();if(dirty)ls.set('pending',JSON.stringify(snapshot()));banner('Je aanmelding bij Google is verlopen.',[['Opnieuw aanmelden',signIn]])}
@@ -388,7 +444,7 @@ async function openStore(s){
   try{
     if(!(await readData())){await saveNow(true);flash('Nieuw bestand data.json aangemaakt.')}
     const pend=ls.get('pending');
-    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
+    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);G={};(j.guests||[]).forEach(g=>G[g.id]=g);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
   }catch(e){store=null;if(e?.auth){render();return}flash('data.json kon niet gelezen worden: '+(e?.message||e));return render()}
   setStatus();render();
 }
@@ -466,6 +522,7 @@ function vHome(){
       <div class="ph">${ico(p.type)}<div><h3>${esc(p.name)}</h3><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.status==='klaar'?' · afgerond':p.status==='gepland'?' · gepland':''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
       <div><div class="row2"><span>${s.done}/${s.n} taken klaar</span><span>${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
       ${b?`<div><div class="row2"><span>${esc(eur(s.spent))} van ${esc(eur(b))}</span><span>${s.spent>b?'over budget':''}</span></div><div class="bar ${s.spent>b?'over':''}"><i style="width:${bp}%;background:${s.spent>b?'':'var(--acc)'}"></i></div></div>`:''}
+      ${p.type==='feest'&&guestsOf(p.id).length?(k=>`<div class="meta">Gasten: ${k.ja} ${k.ja===1?'komt':'komen'} · ${k.nee} ${k.nee===1?'komt':'komen'} niet · ${k.open} nog geen antwoord</div>`)(gCount(guestsOf(p.id))):''}
       <div class="meta">${s.late?`<span class="chip late">${s.late} te laat</span> `:''}${s.next?'Volgende: '+esc(s.next.title)+(s.next.who?' <span class="chip who">'+esc(s.next.who)+'</span>':'')+' · '+esc(fd(s.next.due)):s.open?s.open+' open taken':'Niets open'}</div>
     </button>`};
   return `<div class="grid">${ps.map(card).join('')||'<p class="meta">Geen projecten gevonden.</p>'}</div>`;
@@ -496,7 +553,8 @@ function vProj(p){
   const f=[['open','Open'],['alles','Alles'],['herhaal','Wederkerend'],['klaar','Klaar']].map(([k,n])=>`<button data-filt="${k}" aria-pressed="${st.filt===k}">${n}</button>`).join('');
   return `<div class="ph2"><div class="ph">${ico(p.type)}<div><h2>${esc(p.name)}</h2><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.start?' · vanaf '+esc(fd(p.start)):''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
     <div class="acts"><button class="btn2" id="editP">Project bewerken</button></div></div>
-   <div class="kpis">
+   ${p.type==='feest'?`<div class="ptabs"><button data-pview="taken" aria-pressed="${st.pview!=='gasten'}">Taken</button><button data-pview="gasten" aria-pressed="${st.pview==='gasten'}">Gasten (${guestsOf(p.id).length})</button></div>`:''}
+   ${p.type==='feest'&&st.pview==='gasten'?vGuests(p):`<div class="kpis">
     <div><span class="meta">Voortgang</span><b>${s.n?Math.round(s.done/s.n*100):0}%</b><div class="bar"><i style="width:${s.n?s.done/s.n*100:0}%"></i></div></div>
     <div><span class="meta">Kosten${b?' / budget':''}</span><b>${esc(eur(s.spent))}${b?' / '+esc(eur(b)):''}</b>${b?`<div class="bar ${s.spent>b?'over':''}"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div>`:''}</div>
     <div><span class="meta">Open / te laat</span><b>${s.open} / ${s.late}</b></div>
@@ -504,12 +562,109 @@ function vProj(p){
    <form class="add" id="qa"><input id="qaIn" placeholder="Nieuwe taak, bv. Planten water geven, Lut, 25/12/2026" aria-label="Nieuwe taak"><button class="pri">Toevoegen</button></form>
    <div class="filt">${f}</div>
    ${sortBar()}
-   <div class="list">${ts.map(t=>taskRow(t)).join('')||'<div class="t meta">Geen taken in deze lijst.</div>'}</div>
+   <div class="list">${ts.map(t=>taskRow(t)).join('')||'<div class="t meta">Geen taken in deze lijst.</div>'}</div>`}
    ${p.notes?`<div class="notes">${esc(p.notes)}</div>`:''}`;
 }
 
+/* ---------- gastenlijst (huwelijk) ---------- */
+const GROUPS_DEF=[];
+const NOGRP='Zonder categorie';
+const SEAT={zitten:'Zitten',staan:'Staan'};
+const guestsOf=pid=>Object.values(G).filter(g=>g.projectId===pid);
+const grpSort=(a,b)=>(a===NOGRP)-(b===NOGRP)||(a==='Andere')-(b==='Andere')||a.localeCompare(b,'nl');
+function groupsOf(pid){const s=new Set(GROUPS_DEF);guestsOf(pid).forEach(g=>g.group&&s.add(g.group));return [...s].sort(grpSort)}
+function gCount(l){const ja=l.filter(g=>g.rsvp==='ja').length,nee=l.filter(g=>g.rsvp==='nee').length,exp=l.filter(g=>g.rsvp!=='nee');return{n:l.length,ja,nee,open:l.length-ja-nee,zit:exp.filter(g=>g.seat==='zitten').length,staan:exp.filter(g=>g.seat==='staan').length}}
+function guestRow(g){
+  const st3=[['ja','Komt'],['nee','Komt niet'],['','?']].map(([v,t])=>`<button type="button" class="${v}" data-gstat="${esc(g.id)}|${v}" aria-pressed="${(g.rsvp||'')===v}" title="${v===''?'Geen antwoord':t}">${t}</button>`).join('');
+  const c=[];
+  if(g.seat)c.push(`<span class="chip who">${esc(SEAT[g.seat]||g.seat)}</span>`);
+  if(g.cat2)c.push(`<span class="chip">${esc(g.cat2)}</span>`);
+  const pt=g.partner&&G[g.partner];
+  c.push(pt?`<button type="button" class="pbtn on" data-gpart="${esc(g.id)}" title="Partner wijzigen">partner: ${esc(pt.name)}</button>`:`<button type="button" class="pbtn" data-gpart="${esc(g.id)}">+ partner</button>`);
+  if(g.diet)c.push(`<span class="chip soon">dieet: ${esc(g.diet)}</span>`);
+  if(g.phone)c.push(`<span class="chip">${esc(g.phone)}</span>`);
+  if(g.email)c.push(`<span class="chip">${esc(g.email)}</span>`);
+  return `<div class="t g"><div class="tt"><b>${esc(g.name)}</b><div class="chips">${c.join('')}</div>${g.notes?`<span class="pn">${esc(g.notes)}</span>`:''}</div>
+    <label class="inv"><input type="checkbox" data-ginv="${esc(g.id)}" ${g.invited?'checked':''}> uitgenodigd</label>
+    <div class="seg" role="group" aria-label="Aanwezigheid ${esc(g.name)}">${st3}</div>
+    <button class="ed" data-gedit="${esc(g.id)}" aria-label="Bewerk ${esc(g.name)}">Bewerk</button></div>`;
+}
+function vGuests(p){
+  const all=guestsOf(p.id),c=gCount(all),inv=all.filter(g=>g.invited).length,diet=all.filter(g=>g.diet&&g.rsvp!=='nee').length;
+  const F={alle:()=>true,ja:g=>g.rsvp==='ja',nee:g=>g.rsvp==='nee',open:g=>!g.rsvp,uitnod:g=>!g.invited,dieet:g=>!!g.diet,zitten:g=>g.seat==='zitten',staan:g=>g.seat==='staan'};
+  let gs=all.filter(g=>match(g.name,g.group,g.cat2,SEAT[g.seat],g.diet,g.notes,g.email,g.phone,g.address)).filter(F[st.gfilt]||F.alle);
+  if(st.ggroup)gs=gs.filter(g=>(g.group||NOGRP)===st.ggroup);
+  if(st.gcat2)gs=gs.filter(g=>(g.cat2||'')===st.gcat2);
+  const fb=[['alle','Alle'],['ja','Komt'],['nee','Komt niet'],['open','Geen antwoord'],['uitnod','Nog niet uitgenodigd'],['zitten','Zitten'],['staan','Staan'],['dieet','Dieetwensen']].map(([k,t])=>`<button data-gfilt="${k}" aria-pressed="${(st.gfilt||'alle')===k}">${t}</button>`).join('');
+  const used=[...new Set(all.map(g=>g.group||NOGRP))].sort(grpSort);
+  const c2=[...new Set(all.map(g=>g.cat2).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));
+  const sel=`<select class="gsel" id="gGroupF" aria-label="Categorie"><option value="">Alle categorieën</option>${used.map(x=>`<option ${st.ggroup===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`+(c2.length?`<select class="gsel" id="gCat2F" aria-label="Categorie 2"><option value="">Alle (categorie 2)</option>${c2.map(x=>`<option ${st.gcat2===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'');
+  const tab=used.length?`<div class="scroll"><table class="gtab"><thead><tr><th>Categorie</th><th class="n">Gasten</th><th class="n">Komt</th><th class="n">Komt niet</th><th class="n">Geen antw.</th><th class="n">Zitten</th><th class="n">Staan</th></tr></thead><tbody>${used.map(x=>{const k=gCount(all.filter(g=>(g.group||NOGRP)===x));return `<tr><td>${esc(x)}</td><td class="n">${k.n}</td><td class="n">${k.ja}</td><td class="n">${k.nee}</td><td class="n">${k.open}</td><td class="n">${k.zit}</td><td class="n">${k.staan}</td></tr>`}).join('')}<tr><td><b>Totaal</b></td><td class="n"><b>${c.n}</b></td><td class="n"><b>${c.ja}</b></td><td class="n"><b>${c.nee}</b></td><td class="n"><b>${c.open}</b></td><td class="n"><b>${c.zit}</b></td><td class="n"><b>${c.staan}</b></td></tr></tbody></table></div>`:'';
+  const secs=[...new Set(gs.map(g=>g.group||NOGRP))].sort(grpSort).map(x=>{const l=gs.filter(g=>(g.group||NOGRP)===x).sort((a,b)=>a.name.localeCompare(b.name,'nl')),k=gCount(l);
+    return `<div class="grph"><h2 class="sec">${esc(x)}</h2><span class="meta">${k.n} ${k.n===1?'gast':'gasten'} · ${k.ja} ${k.ja===1?'komt':'komen'}</span></div><div class="list">${l.map(guestRow).join('')}</div>`}).join('');
+  return `<div class="kpis k4">
+    <div><span class="meta">Gasten</span><b>${c.n}</b><span class="meta">${inv} uitgenodigd</span></div>
+    <div><span class="meta">Komt / komt niet</span><b>${c.ja} / ${c.nee}</b><div class="bar"><i style="width:${c.n?c.ja/c.n*100:0}%"></i></div></div>
+    <div><span class="meta">Nog geen antwoord</span><b>${c.open}</b><span class="meta">${diet} met dieetwensen</span></div>
+    <div><span class="meta">Zitten / staan</span><b>${c.zit} / ${c.staan}</b><span class="meta">zonder wie niet komt</span></div>
+   </div>
+   ${tab}
+   <form class="add" id="gqa"><input id="gqaIn" placeholder="Nieuwe gast, bv. Jan Peeters, Vrienden-1" aria-label="Nieuwe gast"><button class="pri">Toevoegen</button></form>
+   <div class="filt">${fb}</div>
+   <div class="filt">${sel}<button class="btn2" id="gNew" style="min-height:36px">Gast met details…</button></div>
+   ${secs||'<div class="list"><div class="t meta">Geen gasten in deze lijst.</div></div>'}`;
+}
+let editG=null;
+function linkPartner(id,oldp,np){
+  if(oldp&&oldp!==np&&G[oldp]?.partner===id)put('guests',{...G[oldp],partner:''});
+  if(np&&G[np]){const q=G[np];if(q.partner&&q.partner!==id&&G[q.partner])put('guests',{...G[q.partner],partner:''});if(q.partner!==id)put('guests',{...q,partner:id})}
+}
+function setPartner(id,np){const g=G[id];if(!g)return;linkPartner(id,g.partner,np);put('guests',{...G[id],partner:np})}
+let pkFor=null;
+function eligible(self){return guestsOf(st.pid).filter(x=>x.id!==self&&(!x.partner||x.partner===self||!G[x.partner])).sort((a,b)=>a.name.localeCompare(b.name,'nl'))}
+function drawPk(){
+  const q=$('pkQ').value.trim().toLowerCase(),cur=G[pkFor]?.partner;
+  const l=eligible(pkFor).filter(x=>!q||(x.name+' '+(x.group||'')).toLowerCase().includes(q));
+  $('pkList').innerHTML=l.map(x=>`<button type="button" data-pk="${esc(x.id)}" ${x.id===cur?'aria-pressed="true" style="outline:2px solid var(--ok)"':''}>${esc(x.name)}${x.group?' <span class="meta">('+esc(x.group)+')</span>':''}</button>`).join('')||'<p class="meta">Geen gasten gevonden.</p>';
+}
+function openPk(id){pkFor=id;$('pkT').textContent='Partner van '+(G[id]?.name||'');$('pkQ').value='';$('pkNone').hidden=!G[id]?.partner;drawPk();$('dPk').showModal();$('pkQ').focus()}
+$('pkQ').addEventListener('input',drawPk);
+$('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;setPartner(pkFor,b.dataset.pk);$('dPk').close()});
+$('pkNone').onclick=()=>{setPartner(pkFor,'');$('dPk').close()};
+$('fPk').addEventListener('submit',e=>{e.preventDefault();const b=$('pkList').querySelector('[data-pk]');if(b)b.click()});
+function fillPartner(self){
+  const l=eligible(self);
+  $('gPartner').innerHTML='<option value="">Geen</option>'+l.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.group?' ('+esc(x.group)+')':''}</option>`).join('');
+}
+function openG(id){
+  editG=id||null;const g=id?G[id]:{group:st.ggroup&&st.ggroup!==NOGRP?st.ggroup:''};
+  $('dGt').textContent=id?'Gast bewerken':'Nieuwe gast';
+  $('gGroups').innerHTML=groupsOf(st.pid).map(x=>`<option value="${esc(x)}">`).join('');
+  $('gCat2s').innerHTML=[...new Set(guestsOf(st.pid).map(x=>x.cat2).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('');
+  $('gName').value=g.name||'';$('gGroup').value=g.group||'';$('gRsvp').value=g.rsvp||'';$('gCat2').value=g.cat2||'';$('gSeat').value=g.seat||'';fillPartner(id);$('gPartner').value=g.partner&&G[g.partner]?g.partner:'';$('gInv').checked=!!g.invited;
+  $('gAddr').value=g.address||'';$('gMail').value=g.email||'';$('gTel').value=g.phone||'';$('gDiet').value=g.diet||'';$('gNotes').value=g.notes||'';
+  $('gDel').hidden=!id;$('dG').showModal();
+}
+$('fG').addEventListener('submit',e=>{
+  e.preventDefault();const id=editG||uid(),old=G[id]||{id,projectId:st.pid,created:Date.now()};
+  const np=$('gPartner').value===id?'':$('gPartner').value;
+  linkPartner(id,old.partner,np);
+  put('guests',{...old,partner:np,name:$('gName').value.trim(),group:$('gGroup').value.trim(),cat2:$('gCat2').value.trim(),seat:$('gSeat').value,rsvp:$('gRsvp').value,invited:$('gInv').checked,address:$('gAddr').value.trim(),email:$('gMail').value.trim(),phone:$('gTel').value.trim(),diet:$('gDiet').value.trim(),notes:$('gNotes').value});
+  $('dG').close();
+});
+$('gDel').onclick=()=>{const g=G[editG];if(!g)return;$('dG').close();const pt=g.partner&&G[g.partner]?.partner===g.id?G[g.partner]:null;if(pt)put('guests',{...pt,partner:''});del('guests',g.id);flash('Gast “'+g.name+'” verwijderd.',()=>{put('guests',g);if(pt)put('guests',pt)})};
+function addGuestQuick(v){
+  let name=v,group='';const k=v.lastIndexOf(',');
+  if(k>0){name=v.slice(0,k).trim();const x=v.slice(k+1).trim();group=groupsOf(st.pid).find(g=>g.toLowerCase()===x.toLowerCase())||x}
+  if(!name)return false;
+  if(guestsOf(st.pid).some(g=>g.name.toLowerCase()===name.toLowerCase()&&(g.group||'')===group)){flash('“'+name+'” staat al op de gastenlijst in deze categorie.');return false}
+  put('guests',{id:uid(),projectId:st.pid,name,group,cat2:'',seat:'',rsvp:'',invited:false,address:'',email:'',phone:'',diet:'',notes:'',created:Date.now()});
+  if(group&&guestsOf(st.pid).filter(g=>g.group===group).length===1)flash('Nieuwe categorie “'+group+'” aangemaakt.');
+  return true;
+}
+
 /* ---------- acties ---------- */
-function go(v,pid){st.view=v;if(pid)st.pid=pid;if(v==='proj')st.filt='open';render();scrollTo(0,0)}
+function go(v,pid){if(v==='proj'&&pid&&pid!==st.pid){st.pview='taken';st.ggroup='';st.gcat2='';st.gfilt='alle'}st.view=v;if(pid)st.pid=pid;if(v==='proj')st.filt='open';render();scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.v)});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 
@@ -544,13 +699,25 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='reopen')return reopen();
   if(e.target.id==='gdrive')return openDrive();
   const o=e.target.closest('[data-open]');if(o)return go('proj',o.dataset.open);
+  const pv=e.target.closest('[data-pview]');if(pv){st.pview=pv.dataset.pview;return render()}
+  const gf=e.target.closest('[data-gfilt]');if(gf){st.gfilt=gf.dataset.gfilt;return render()}
+  const gb=e.target.closest('[data-gstat]');if(gb){const [id,v]=gb.dataset.gstat.split('|'),g=G[id];if(g)put('guests',{...g,rsvp:v});return}
+  const gp=e.target.closest('[data-gpart]');if(gp)return openPk(gp.dataset.gpart);
+  const ge=e.target.closest('[data-gedit]');if(ge)return openG(ge.dataset.gedit);
+  if(e.target.id==='gNew')return openG(null);
   const ed=e.target.closest('[data-edit]');if(ed)return openT(ed.dataset.edit);
   const so=e.target.closest('[data-sort]');if(so){st.sort=so.dataset.sort;return render()}
   const fl=e.target.closest('[data-filt]');if(fl){st.filt=fl.dataset.filt;return render()}
   if(e.target.id==='editP')return openP(st.pid);
 });
-$('main').addEventListener('change',e=>{if(e.target.dataset.tick)tick(e.target.dataset.tick)});
+$('main').addEventListener('change',e=>{
+  if(e.target.dataset.tick)tick(e.target.dataset.tick);
+  if(e.target.dataset.ginv){const g=G[e.target.dataset.ginv];if(g)put('guests',{...g,invited:e.target.checked})}
+  if(e.target.id==='gGroupF'){st.ggroup=e.target.value;render()}
+  if(e.target.id==='gCat2F'){st.gcat2=e.target.value;render()}
+});
 $('main').addEventListener('submit',e=>{
+  if(e.target.id==='gqa'){e.preventDefault();const v=$('gqaIn').value.trim();if(v&&addGuestQuick(v))setTimeout(()=>$('gqaIn')?.focus(),0);return}
   if(e.target.id!=='qa')return;e.preventDefault();
   const v=$('qaIn').value.trim();if(!v)return;
   const parts=v.split(',');let who='',due='';
@@ -606,15 +773,15 @@ $('pDel').onclick=()=>{
   const p=P[editP];if(!p)return;$('dP').close();
   xPid=p.id;xCode=String(Math.floor(1000+Math.random()*9000));
   $('xCode').textContent=xCode;
-  $('xMsg').textContent='“'+p.name+'” en de '+tasksOf(p.id).length+' taken ervan worden verwijderd.';
+  const ng=guestsOf(p.id).length;$('xMsg').textContent='“'+p.name+'” en de '+tasksOf(p.id).length+' taken'+(ng?' en '+ng+' gasten':'')+' ervan worden verwijderd.';
   $('xIn').value='';$('xErr').hidden=true;$('dX').showModal();
 };
 $('fX').addEventListener('submit',e=>{
   e.preventDefault();
   if($('xIn').value.trim()!==xCode){$('xErr').hidden=false;$('xIn').select();return}
-  const p=P[xPid],ts=tasksOf(xPid);$('dX').close();if(!p)return;
-  ts.forEach(t=>del('tasks',t.id));del('projects',p.id);go('home');
-  flash('Project “'+p.name+'” verwijderd.',()=>{put('projects',p);ts.forEach(t=>put('tasks',t))});
+  const p=P[xPid],ts=tasksOf(xPid),gs=guestsOf(xPid);$('dX').close();if(!p)return;
+  ts.forEach(t=>del('tasks',t.id));gs.forEach(g=>del('guests',g.id));del('projects',p.id);go('home');
+  flash('Project “'+p.name+'” verwijderd.',()=>{put('projects',p);ts.forEach(t=>put('tasks',t));gs.forEach(g=>put('guests',g))});
 });
 
 /* taak dialoog */
@@ -654,11 +821,18 @@ function toCsv(){
   const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
+function guestCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const h=['Project','Naam','Categorie','Categorie 2','Partner','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
+  const rows=Object.values(G).sort((a,b)=>(a.group||'').localeCompare(b.group||'','nl')||a.name.localeCompare(b.name,'nl')).map(g=>[P[g.projectId]?.name,g.name,g.group,g.cat2,G[g.partner]?.name||'',SEAT[g.seat]||'',g.rsvp==='ja'?'komt':g.rsvp==='nee'?'komt niet':'geen antwoord',g.invited?'ja':'nee',g.address,g.email,g.phone,g.diet,g.notes]);
+  return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
 let busy=false;
 async function backup(reason){
   const s=stamp();
   await store.writeFile('L&R Privé back-up '+s+(reason?' ('+reason+')':'')+'.json',JSON.stringify(snapshot(),null,1),'back-ups');
   if(!reason)await store.writeFile('L&R Privé taken '+s+'.csv',toCsv(),'back-ups');
+  if(!reason&&Object.keys(G).length)await store.writeFile('L&R Privé gasten '+s+'.csv',guestCsv(),'back-ups');
 }
 $('bkBtn').onclick=async()=>{
   if(!store)return flash('Open eerst je gegevens.');if(busy)return;busy=true;
@@ -685,7 +859,7 @@ $('fR').addEventListener('submit',async e=>{
   busy=true;
   try{
     await backup('voor terugzetten');
-    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));
+    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));G={};(rData.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
     await saveNow(true);$('dR').close();go('home');
     flash('Teruggezet: '+rData.projects.length+' projecten en '+rData.tasks.length+' taken.');
   }catch(x){if(x?.auth){$('dR').close();needAuth()}else rErr('Terugzetten mislukt: '+(x?.message||x))}
