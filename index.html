@@ -340,7 +340,9 @@ let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle'
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='3.9 · 25 dec. 2026';
+const VERSIE='4.0 · 29 dec. 2026';
+const APPV=40; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
 const FOLDER_NAME='L&R Privé';
@@ -350,8 +352,8 @@ const kvGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
 const kvSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
-const KNOWN=['app','versie','bijgewerkt','projects','tasks','guests','contacts'];
-const snapshot=()=>({...EXTRA,app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G),contacts:Object.values(C)});
+const KNOWN=['app','versie','appVersie','bijgewerkt','projects','tasks','guests','contacts'];
+const snapshot=()=>({...EXTRA,app:'L&R Privé',versie:1,appVersie:Math.max(APPV,fileAppV),bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G),contacts:Object.values(C)});
 const mimeOf=n=>n.endsWith('.csv')?'text/csv':'application/json';
 
 /* -- lokale map via File System Access (Edge/Chrome op de laptop) -- */
@@ -422,12 +424,14 @@ async function readData(){
   G={};(d.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
   C={};(d.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));
   EXTRA={};for(const k in d)if(!KNOWN.includes(k))EXTRA[k]=d[k];
+  fileAppV=+d.appVersie||0;
+  if(fileAppV>APPV&&!readOnly){readOnly=true;lockBanner()}
   fileStamp=r.stamp;lastSaved=r.text;return true;
 }
 let dailyDone='';
 async function dailyBackup(){const d=today();if(dailyDone===d||!lastSaved)return;dailyDone=d;try{await store.writeFile('auto '+d+'.json',lastSaved,'back-ups',true)}catch(e){if(e?.auth)throw e}}
 async function saveNow(force){
-  if(!store)return;saving=true;
+  if(!store||readOnly)return;saving=true;
   try{
     if(!force&&fileStamp){const c=await store.peek();if(c&&c.stamp!==fileStamp){const r=await store.read();if(r.text!==lastSaved){saving=false;return conflict()}fileStamp=r.stamp}}
     await dailyBackup();
@@ -438,9 +442,11 @@ async function saveNow(force){
 }
 function schedule(){dirty=true;setStatus();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),500)}
 const bag=col=>col==='projects'?P:col==='guests'?G:col==='contacts'?C:T;
-function put(col,obj){bag(col)[obj.id]=obj;render();schedule()}
-function del(col,id){delete bag(col)[id];render();schedule()}
-function setStatus(){$('bkInfo').textContent=store?'Gegevens: '+store.label+' · '+(authNeeded?'niet bewaard: opnieuw aanmelden':dirty?'bewaren…':'alles bewaard'):''}
+const roMsg=()=>flash('Alleen lezen: deze versie van de app is te oud. Werk de app eerst bij.');
+function put(col,obj){if(readOnly)return roMsg();bag(col)[obj.id]=obj;render();schedule()}
+function del(col,id){if(readOnly)return roMsg();delete bag(col)[id];render();schedule()}
+function lockBanner(){banner('Deze versie van de app ('+VERSIE.split(' ')[0]+') is ouder dan de versie waarmee je gegevens het laatst bewaard werden. Je kunt alles bekijken, maar niets wijzigen. Werk de app bij (op gsm/iPhone: nieuwe index.html op GitHub) en herlaad.',[['Herladen',()=>location.reload()]]);setStatus()}
+function setStatus(){$('bkInfo').textContent=store?'Gegevens: '+store.label+' · '+(readOnly?'alleen lezen (app bijwerken)':authNeeded?'niet bewaard: opnieuw aanmelden':dirty?'bewaren…':'alles bewaard'):''}
 function banner(msg,btns){const m=$('mode');m.textContent=msg+' ';btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{m.hidden=true;f()};m.append(b)});m.hidden=false}
 function needAuth(){authNeeded=true;setStatus();if(dirty)ls.set('pending',JSON.stringify(snapshot()));banner('Je aanmelding bij Google is verlopen.',[['Opnieuw aanmelden',signIn]])}
 function conflict(){
