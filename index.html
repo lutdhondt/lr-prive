@@ -72,6 +72,7 @@ nav input::placeholder{color:#c9d7ea}
     <nav>
       <button class="tab" data-v="home">Projecten</button>
       <button class="tab" data-v="agenda">Binnenkort</button>
+      <button class="tab" data-v="adres">Adresboek</button>
       <button class="tab" data-v="proj" id="projTab" hidden></button>
       <input id="q" type="search" placeholder="Zoeken…" aria-label="Zoeken">
     </nav>
@@ -227,6 +228,18 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
   <div id="pkList" class="rlist"></div>
   <div class="foot"><button type="button" class="del" id="pkNone">Geen partner</button><button type="button" class="btn2" data-close>Annuleren</button></div>
 </form></dialog>
+<dialog id="dC"><form id="fC">
+  <h2 id="dCt">Adres</h2>
+  <div class="two"><label>Naam<input id="cName" required maxlength="120"></label><label>Categorie<select id="cCat"><option>Privé</option><option>Professioneel</option></select></label></div>
+  <div class="two"><label>Straat<input id="cStreet" maxlength="120"></label><label>Nummer<input id="cNr" maxlength="20"></label></div>
+  <div class="two"><label>Postcode<input id="cZip" maxlength="12" inputmode="numeric"></label><label>Gemeente<input id="cCity" maxlength="80"></label></div>
+  <div class="two"><label>Tel<input id="cTel" type="tel" maxlength="40"></label><label>GSM<input id="cGsm" type="tel" maxlength="40"></label></div>
+  <div class="two"><label>E-mail<input id="cMail" type="email" maxlength="120"></label><label>Fax<input id="cFax" type="tel" maxlength="40"></label></div>
+  <div class="two"><label>Aantal volwassenen<input id="cAdults" type="number" min="0" step="1" inputmode="numeric"></label><label>Aantal kinderen<input id="cKids" type="number" min="0" step="1" inputmode="numeric"></label></div>
+  <div class="two"><label>Kerstkaart-medium<input id="cMedium" list="cMedia" maxlength="20" placeholder="bv. Post, Whatsapp"></label><div></div></div>
+  <datalist id="cMedia"></datalist>
+  <div class="foot"><button type="button" class="del" id="cDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
+</form></dialog>
 <dialog id="dT"><form id="fT">
   <h2 id="dTt">Taak</h2>
   <label>Wat moet er gebeuren?<input id="tTitle" required maxlength="140"></label>
@@ -322,12 +335,12 @@ function nextDue(t){
     if(u.length===1&&w!==u[0])return nextOn(base,u,false);
     return addDays(base,14)}
   return shift(base,t.rec)}
-let P={},T={},G={};
-let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle',ggroup:''};
+let P={},T={},G={},C={},EXTRA={};
+let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle',ggroup:'',amed:'',afilt:'alle',asort:'naam'};
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='3.4 · 24 dec. 2026';
+const VERSIE='3.9 · 25 dec. 2026';
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
 const FOLDER_NAME='L&R Privé';
@@ -337,7 +350,8 @@ const kvGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
 const kvSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
-const snapshot=()=>({app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G)});
+const KNOWN=['app','versie','bijgewerkt','projects','tasks','guests','contacts'];
+const snapshot=()=>({...EXTRA,app:'L&R Privé',versie:1,bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G),contacts:Object.values(C)});
 const mimeOf=n=>n.endsWith('.csv')?'text/csv':'application/json';
 
 /* -- lokale map via File System Access (Edge/Chrome op de laptop) -- */
@@ -402,10 +416,12 @@ function driveStore(folderId,fileId){const subs={};return{
 /* -- gemeenschappelijk -- */
 async function readData(){
   const r=await store.read();
-  if(!r){P={};T={};G={};fileStamp=0;lastSaved='';return false}
+  if(!r){P={};T={};G={};C={};EXTRA={};fileStamp=0;lastSaved='';return false}
   const d=r.text.trim()?JSON.parse(r.text):{projects:[],tasks:[]};
   P={};T={};(d.projects||[]).forEach(p=>p?.id&&(P[p.id]=p));(d.tasks||[]).forEach(t=>t?.id&&(T[t.id]=t));
   G={};(d.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
+  C={};(d.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));
+  EXTRA={};for(const k in d)if(!KNOWN.includes(k))EXTRA[k]=d[k];
   fileStamp=r.stamp;lastSaved=r.text;return true;
 }
 let dailyDone='';
@@ -421,7 +437,7 @@ async function saveNow(force){
   saving=false;setStatus();
 }
 function schedule(){dirty=true;setStatus();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),500)}
-const bag=col=>col==='projects'?P:col==='guests'?G:T;
+const bag=col=>col==='projects'?P:col==='guests'?G:col==='contacts'?C:T;
 function put(col,obj){bag(col)[obj.id]=obj;render();schedule()}
 function del(col,id){delete bag(col)[id];render();schedule()}
 function setStatus(){$('bkInfo').textContent=store?'Gegevens: '+store.label+' · '+(authNeeded?'niet bewaard: opnieuw aanmelden':dirty?'bewaren…':'alles bewaard'):''}
@@ -444,7 +460,7 @@ async function openStore(s){
   try{
     if(!(await readData())){await saveNow(true);flash('Nieuw bestand data.json aangemaakt.')}
     const pend=ls.get('pending');
-    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);G={};(j.guests||[]).forEach(g=>G[g.id]=g);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
+    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);G={};(j.guests||[]).forEach(g=>G[g.id]=g);C={};(j.contacts||[]).forEach(c=>C[c.id]=c);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
   }catch(e){store=null;if(e?.auth){render();return}flash('data.json kon niet gelezen worden: '+(e?.message||e));return render()}
   setStatus();render();
 }
@@ -509,7 +525,7 @@ function render(){
   if(st.view==='proj'&&!P[st.pid])st.view='home';
   document.querySelectorAll('nav .tab').forEach(b=>b.setAttribute('aria-current',b.dataset.v===st.view));
   const pt=$('projTab');pt.hidden=st.view!=='proj';if(st.view==='proj')pt.textContent=P[st.pid].name;
-  $('main').innerHTML=st.view==='agenda'?vAgenda():st.view==='proj'?vProj(P[st.pid]):vHome();
+  $('main').innerHTML=st.view==='adres'?vAdres():st.view==='agenda'?vAgenda():st.view==='proj'?vProj(P[st.pid]):vHome();
 }
 
 function vHome(){
@@ -663,6 +679,56 @@ function addGuestQuick(v){
   return true;
 }
 
+/* ---------- adresboek (masterdata, voor alle projecten) ---------- */
+const MEDIA=['Geen','Mail','Messenger','Post','Whatsapp'];
+const normMed=v=>{v=String(v||'').trim();const all=[...MEDIA,...Object.values(C).map(x=>x.medium).filter(Boolean)];return all.find(x=>x.toLowerCase()===v.toLowerCase())||v};
+const cLine=c=>[[c.street,c.nr].filter(Boolean).join(' '),[c.zip,c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+const hasN=v=>v!==''&&v!=null;
+function cRow(c){
+  const ch=[];
+  if(c.cat)ch.push(`<span class="chip ${c.cat==='Professioneel'?'soon':'next'}">${esc(c.cat)}</span>`);
+  if(c.medium)ch.push(`<span class="chip who">${esc(c.medium)}</span>`);
+  if(hasN(c.adults)||hasN(c.kids))ch.push(`<span class="chip">${+c.adults||0} volw. · ${+c.kids||0} kind.</span>`);
+  for(const v of [c.tel,c.gsm,c.email])if(v)ch.push(`<span class="chip">${esc(v)}</span>`);
+  return `<div class="t"><div class="tt"><b>${esc(c.name)}</b>${cLine(c)?`<span class="pn">${esc(cLine(c))}</span>`:'<span class="pn">geen adres</span>'}${ch.length?`<div class="chips">${ch.join('')}</div>`:''}</div><button class="ed" data-cedit="${esc(c.id)}" aria-label="Bewerk ${esc(c.name)}">Bewerk</button></div>`;
+}
+function vAdres(){
+  const all=Object.values(C);
+  const F={alle:()=>true,geenadres:c=>!c.street||!c.city};
+  let l=all.filter(c=>match(c.name,c.street,c.nr,c.zip,c.city,c.tel,c.gsm,c.fax,c.email,c.medium)).filter(F[st.afilt]||F.alle);
+  if(st.amed)l=l.filter(c=>(c.medium||'')===st.amed);
+  if(st.acat)l=l.filter(c=>(c.cat||'Privé')===st.acat);
+  l.sort(st.asort==='gemeente'?(a,b)=>(a.city||'~').localeCompare(b.city||'~','nl')||a.name.localeCompare(b.name,'nl'):(a,b)=>a.name.localeCompare(b.name,'nl'));
+  const meds=[...new Set([...MEDIA,...all.map(c=>c.medium).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'nl'));
+  const cnt=m=>all.filter(c=>(c.medium||'')===m).length;
+  const b=(attr,cur,list)=>list.map(([k,t])=>`<button data-${attr}="${esc(k)}" aria-pressed="${cur===k}">${esc(t)}</button>`).join('');
+  const vw=all.reduce((a,c)=>a+(+c.adults||0),0),kd=all.reduce((a,c)=>a+(+c.kids||0),0);
+  return `<div class="ph2"><div><h2>Adresboek</h2><div class="meta">${all.length} adressen · ${vw} volwassenen · ${kd} kinderen</div></div><div class="acts"><button class="pri" id="cNew">+ Nieuw adres</button></div></div>
+   <div class="filt"><span class="meta" style="align-self:center">Categorie:</span>${b('acat',st.acat||'',[['','Alle'],...['Privé','Professioneel'].map(k=>[k,k+' ('+all.filter(c=>(c.cat||'Privé')===k).length+')'])])}</div>
+   <div class="filt"><span class="meta" style="align-self:center">Kerstkaart:</span>${b('amed',st.amed||'',[['','Alle'],...meds.map(m=>[m,m+' ('+cnt(m)+')'])])}</div>
+   <div class="filt">${b('afilt',st.afilt||'alle',[['alle','Alle'],['geenadres','Zonder volledig adres']])}</div>
+   <div class="filt"><span class="meta" style="align-self:center">Sorteer op:</span>${b('asort',st.asort||'naam',[['naam','Naam'],['gemeente','Gemeente']])}</div>
+   <div class="list">${l.map(cRow).join('')||'<div class="t meta">Geen adressen gevonden.</div>'}</div>
+   <p class="meta">${l.length} van ${all.length} adressen getoond</p>`;
+}
+let editC=null;
+function openC(id){
+  editC=id||null;const c=id?C[id]:{};
+  $('dCt').textContent=id?'Adres bewerken':'Nieuw adres';
+  $('cMedia').innerHTML=[...new Set([...MEDIA,...Object.values(C).map(x=>x.medium).filter(Boolean)])].sort().map(x=>`<option value="${esc(x)}">`).join('');
+  const f={cName:'name',cStreet:'street',cNr:'nr',cZip:'zip',cCity:'city',cTel:'tel',cGsm:'gsm',cMail:'email',cFax:'fax',cAdults:'adults',cKids:'kids',cMedium:'medium'};
+  for(const k in f)$(k).value=hasN(c[f[k]])?c[f[k]]:'';
+  $('cCat').value=c.cat||'Privé';$('cDel').hidden=!id;$('dC').showModal();
+}
+$('fC').addEventListener('submit',e=>{
+  e.preventDefault();const id=editC||uid(),old=C[id]||{id,created:Date.now()},v=i=>$(i).value.trim();
+  const name=v('cName');
+  if(!editC&&Object.values(C).some(x=>x.name.toLowerCase()===name.toLowerCase()))flash('Let op: “'+name+'” stond al in het adresboek. Er is een tweede adres bewaard.');
+  put('contacts',{...old,name,cat:$('cCat').value,street:v('cStreet'),nr:v('cNr'),zip:v('cZip'),city:v('cCity'),tel:v('cTel'),gsm:v('cGsm'),email:v('cMail'),fax:v('cFax'),adults:v('cAdults')===''?'':+v('cAdults'),kids:v('cKids')===''?'':+v('cKids'),medium:normMed(v('cMedium'))});
+  $('dC').close();
+});
+$('cDel').onclick=()=>{const c=C[editC];if(!c)return;$('dC').close();del('contacts',c.id);flash('“'+c.name+'” verwijderd uit het adresboek.',()=>put('contacts',c))};
+
 /* ---------- acties ---------- */
 function go(v,pid){if(v==='proj'&&pid&&pid!==st.pid){st.pview='taken';st.ggroup='';st.gcat2='';st.gfilt='alle'}st.view=v;if(pid)st.pid=pid;if(v==='proj')st.filt='open';render();scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.v)});
@@ -699,6 +765,12 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='reopen')return reopen();
   if(e.target.id==='gdrive')return openDrive();
   const o=e.target.closest('[data-open]');if(o)return go('proj',o.dataset.open);
+  const ac=e.target.closest('[data-acat]');if(ac){st.acat=ac.dataset.acat;return render()}
+  const am=e.target.closest('[data-amed]');if(am){st.amed=am.dataset.amed;return render()}
+  const af=e.target.closest('[data-afilt]');if(af){st.afilt=af.dataset.afilt;return render()}
+  const as=e.target.closest('[data-asort]');if(as){st.asort=as.dataset.asort;return render()}
+  const ce=e.target.closest('[data-cedit]');if(ce)return openC(ce.dataset.cedit);
+  if(e.target.id==='cNew')return openC(null);
   const pv=e.target.closest('[data-pview]');if(pv){st.pview=pv.dataset.pview;return render()}
   const gf=e.target.closest('[data-gfilt]');if(gf){st.gfilt=gf.dataset.gfilt;return render()}
   const gb=e.target.closest('[data-gstat]');if(gb){const [id,v]=gb.dataset.gstat.split('|'),g=G[id];if(g)put('guests',{...g,rsvp:v});return}
@@ -821,6 +893,12 @@ function toCsv(){
   const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
+function contactCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const h=['Naam','Categorie','Straat','Nummer','Postcode','Gemeente','Tel','Fax','GSM','E-mail','Aantal volwassenen','Aantal kinderen','Kerstkaart-medium'];
+  const rows=Object.values(C).sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(c=>[c.name,c.cat||'Privé',c.street,c.nr,c.zip,c.city,c.tel,c.fax,c.gsm,c.email,c.adults,c.kids,c.medium]);
+  return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
 function guestCsv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const h=['Project','Naam','Categorie','Categorie 2','Partner','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
@@ -832,6 +910,7 @@ async function backup(reason){
   const s=stamp();
   await store.writeFile('L&R Privé back-up '+s+(reason?' ('+reason+')':'')+'.json',JSON.stringify(snapshot(),null,1),'back-ups');
   if(!reason)await store.writeFile('L&R Privé taken '+s+'.csv',toCsv(),'back-ups');
+  if(!reason&&Object.keys(C).length)await store.writeFile('L&R Privé adresboek '+s+'.csv',contactCsv(),'back-ups');
   if(!reason&&Object.keys(G).length)await store.writeFile('L&R Privé gasten '+s+'.csv',guestCsv(),'back-ups');
 }
 $('bkBtn').onclick=async()=>{
@@ -859,7 +938,7 @@ $('fR').addEventListener('submit',async e=>{
   busy=true;
   try{
     await backup('voor terugzetten');
-    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));G={};(rData.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
+    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));G={};(rData.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));C={};(rData.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));
     await saveNow(true);$('dR').close();go('home');
     flash('Teruggezet: '+rData.projects.length+' projecten en '+rData.tasks.length+' taken.');
   }catch(x){if(x?.auth){$('dR').close();needAuth()}else rErr('Terugzetten mislukt: '+(x?.message||x))}
