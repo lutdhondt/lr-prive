@@ -149,6 +149,9 @@ label input,label select,label textarea{height:44px;border:1px solid var(--line)
 label textarea{height:90px;padding:10px 12px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 [hidden]{display:none!important}
+.dwrap{display:flex;gap:6px}
+.dwrap input{flex:1}
+.dclr{min-height:44px;padding:0 14px;background:var(--soft);color:var(--mute);font-weight:500}
 label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
 label.chk input{width:22px;height:22px;accent-color:var(--ok)}
 .ptabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:0 0 20px}
@@ -342,8 +345,8 @@ let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle'
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='4.1 · 29 dec. 2026';
-const APPV=41; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+const VERSIE='4.4 · 29 dec. 2026';
+const APPV=44; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
 let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -890,12 +893,14 @@ $('fT').addEventListener('submit',e=>{
   const rec=$('tRec').value,days=rec==='week'?[+$('tD1').value]:rec==='2week'?[+$('tD1').value,+$('tD2').value]:[];
   const start=$('tStart').value,end=$('tEnd').value;
   if(start&&end&&end<start){$('tErr').textContent='De einddatum ligt vóór de startdatum.';$('tErr').hidden=false;return}
-  let due=$('tDue').value;if(days.length&&(!due||!days.includes(pd(due).getDay())))due=nextOn(due||today(),days,true);
+  let due=$('tDue').value;if(days.length&&due&&!days.includes(pd(due).getDay()))due=nextOn(due,days,true);
   put('tasks',{...t,title:$('tTitle').value.trim(),due,start,end,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value});
   $('dT').close();
 });
 $('tDel').onclick=()=>{const t=T[editT];$('dT').close();del('tasks',t.id);flash('Taak verwijderd.',()=>put('tasks',t))};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+/* wisknop naast elk datumveld */
+document.querySelectorAll('dialog input[type=date]').forEach(i=>{const w=document.createElement('span');w.className='dwrap';i.replaceWith(w);w.append(i);const x=document.createElement('button');x.type='button';x.className='dclr';x.textContent='✕';x.title='Datum wissen';x.setAttribute('aria-label','Datum wissen');x.onclick=e=>{e.preventDefault();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))};w.append(x)});
 
 /* ---------- back-ups (lokaal, submap back-ups) ---------- */
 const stamp=()=>{const d=new Date();return ds(d)+' '+pad(d.getHours())+'u'+pad(d.getMinutes())};
