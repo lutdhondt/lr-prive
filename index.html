@@ -149,6 +149,15 @@ label input,label select,label textarea{height:44px;border:1px solid var(--line)
 label textarea{height:90px;padding:10px 12px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 [hidden]{display:none!important}
+.krow{flex-wrap:wrap}
+.krow .tt{flex:1 1 200px}
+.kcalc{display:flex;align-items:center;gap:6px;flex:none}
+.kin{width:88px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);font-size:16px;text-align:right}
+.kq{width:88px;text-align:right}
+.kin.kp{width:64px}
+.kpgap{width:84px;display:inline-block}
+.ksub{min-width:96px;text-align:right}
+@media(max-width:600px){.krow .tt{flex-basis:100%}.kin,.kq{width:68px}.kin.kp{width:56px}.kpgap{display:none}}
 .dwrap{display:flex;gap:6px}
 .dwrap input{flex:1}
 .dclr{min-height:44px;padding:0 14px;background:var(--soft);color:var(--mute);font-weight:500}
@@ -216,6 +225,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
   </div>
   <datalist id="gGroups"></datalist><datalist id="gCat2s"></datalist>
   <label class="chk"><input type="checkbox" id="gInv"> Uitnodiging verstuurd</label>
+  <div class="two"><label class="chk"><input type="checkbox" id="gRec"> Receptie</label><label class="chk"><input type="checkbox" id="gDin"> Diner</label></div>
   <label>Adres<input id="gAddr" maxlength="200"></label>
   <div class="two">
     <label>E-mail<input id="gMail" type="email" maxlength="120"></label>
@@ -224,6 +234,18 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
   <label>Dieetwensen / allergieën<input id="gDiet" maxlength="200" placeholder="bv. vegetarisch, notenallergie"></label>
   <label>Notities<textarea id="gNotes"></textarea></label>
   <div class="foot"><button type="button" class="del" id="gDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
+</form></dialog>
+<dialog id="dK"><form id="fK">
+  <h2 id="dKt">Kostenlijn</h2>
+  <div class="two"><label>Rubriek<input id="kRub" list="kRubs" required maxlength="60"></label><label>Leverancier<input id="kSup" maxlength="100"></label></div>
+  <datalist id="kRubs"></datalist>
+  <label>Omschrijving<input id="kDesc" required maxlength="140" placeholder="bv. Cava en hapjes"></label>
+  <div class="two"><label>Percentage (%)<input id="kPct" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="leeg = aantal gebruiken"></label><label>Aantal (stuks/personen)<input id="kQty" type="number" min="0" step="1" inputmode="numeric" placeholder="leeg = vast bedrag"></label></div>
+  <div class="two"><label>Prijs per stuk of bedrag (€)<input id="kUnit" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Werkelijk bedrag (€)<input id="kAct" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
+  <p class="meta" id="kCalc" style="margin:0"></p>
+  <label class="chk"><input type="checkbox" id="kPaid"> Betaald</label>
+  <label>Notities<textarea id="kNotes"></textarea></label>
+  <div class="foot"><button type="button" class="del" id="kDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
 </form></dialog>
 <dialog id="dAd"><form id="fAd">
   <h2 id="adT">Adres koppelen</h2>
@@ -347,13 +369,13 @@ function nextDue(t){
     if(u.length===1&&w!==u[0])return nextOn(base,u,false);
     return addDays(base,14)}
   return shift(base,t.rec)}
-let P={},T={},G={},C={},EXTRA={};
+let P={},T={},G={},C={},K={},EXTRA={};
 let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle',ggroup:'',amed:'',afilt:'alle',asort:'naam'};
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='4.8 · 29 dec. 2026';
-const APPV=48; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+const VERSIE='5.3 · 29 dec. 2026';
+const APPV=53; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
 let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -364,8 +386,8 @@ const kvGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
 const kvSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
-const KNOWN=['app','versie','appVersie','bijgewerkt','projects','tasks','guests','contacts'];
-const snapshot=()=>({...EXTRA,app:'L&R Privé',versie:1,appVersie:Math.max(APPV,fileAppV),bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G),contacts:Object.values(C)});
+const KNOWN=['app','versie','appVersie','bijgewerkt','projects','tasks','guests','contacts','costs'];
+const snapshot=()=>({...EXTRA,app:'L&R Privé',versie:1,appVersie:Math.max(APPV,fileAppV),bijgewerkt:new Date().toISOString(),projects:Object.values(P),tasks:Object.values(T),guests:Object.values(G),contacts:Object.values(C),costs:Object.values(K)});
 const mimeOf=n=>n.endsWith('.csv')?'text/csv':'application/json';
 
 /* -- lokale map via File System Access (Edge/Chrome op de laptop) -- */
@@ -435,6 +457,7 @@ async function readData(){
   P={};T={};(d.projects||[]).forEach(p=>p?.id&&(P[p.id]=p));(d.tasks||[]).forEach(t=>t?.id&&(T[t.id]=t));
   G={};(d.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));
   C={};(d.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));
+  K={};(d.costs||[]).forEach(k=>k?.id&&(K[k.id]=k));
   EXTRA={};for(const k in d)if(!KNOWN.includes(k))EXTRA[k]=d[k];
   fileAppV=+d.appVersie||0;
   if(fileAppV>APPV&&!readOnly){readOnly=true;lockBanner()}
@@ -453,7 +476,7 @@ async function saveNow(force){
   saving=false;setStatus();
 }
 function schedule(){dirty=true;setStatus();clearTimeout(saveT);saveT=setTimeout(()=>saveNow(),500)}
-const bag=col=>col==='projects'?P:col==='guests'?G:col==='contacts'?C:T;
+const bag=col=>col==='projects'?P:col==='guests'?G:col==='contacts'?C:col==='costs'?K:T;
 const roMsg=()=>flash('Alleen lezen: deze versie van de app is te oud. Werk de app eerst bij.');
 function put(col,obj){if(readOnly)return roMsg();bag(col)[obj.id]=obj;render();schedule()}
 function del(col,id){if(readOnly)return roMsg();delete bag(col)[id];render();schedule()}
@@ -478,7 +501,7 @@ async function openStore(s){
   try{
     if(!(await readData())){await saveNow(true);flash('Nieuw bestand data.json aangemaakt.')}
     const pend=ls.get('pending');
-    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);G={};(j.guests||[]).forEach(g=>G[g.id]=g);C={};(j.contacts||[]).forEach(c=>C[c.id]=c);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
+    if(pend){ls.set('pending',null);try{const j=JSON.parse(pend);P={};T={};j.projects.forEach(p=>P[p.id]=p);j.tasks.forEach(t=>T[t.id]=t);G={};(j.guests||[]).forEach(g=>G[g.id]=g);C={};(j.contacts||[]).forEach(c=>C[c.id]=c);K={};(j.costs||[]).forEach(k=>K[k.id]=k);await saveNow(false);flash('Je laatste wijzigingen zijn alsnog bewaard.')}catch(e){}}
   }catch(e){store=null;if(e?.auth){render();return}flash('data.json kon niet gelezen worden: '+(e?.message||e));return render()}
   setStatus();render();
 }
@@ -592,8 +615,8 @@ function vProj(p){
   const f=[['open','Open'],['alles','Alles'],['herhaal','Wederkerend'],['blok','Geblokkeerd'],['klaar','Klaar']].map(([k,n])=>`<button data-filt="${k}" aria-pressed="${st.filt===k}">${n}</button>`).join('');
   return `<div class="ph2"><div class="ph">${ico(p.type)}<div><h2>${esc(p.name)}</h2><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.start?' · vanaf '+esc(fd(p.start)):''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
     <div class="acts"><button class="btn2" id="editP">Project bewerken</button></div></div>
-   ${p.type==='feest'?`<div class="ptabs"><button data-pview="taken" aria-pressed="${st.pview!=='gasten'}">Taken</button><button data-pview="gasten" aria-pressed="${st.pview==='gasten'}">Gasten (${guestsOf(p.id).length})</button></div>`:''}
-   ${p.type==='feest'&&st.pview==='gasten'?vGuests(p):`<div class="kpis">
+   ${p.type==='feest'?`<div class="ptabs"><button data-pview="taken" aria-pressed="${st.pview!=='gasten'&&st.pview!=='kosten'}">Taken</button><button data-pview="gasten" aria-pressed="${st.pview==='gasten'}">Gasten (${guestsOf(p.id).length})</button><button data-pview="kosten" aria-pressed="${st.pview==='kosten'}">Kostenraming</button></div>`:''}
+   ${p.type==='feest'&&st.pview==='gasten'?vGuests(p):p.type==='feest'&&st.pview==='kosten'?vCosts(p):`<div class="kpis">
     <div><span class="meta">Voortgang</span><b>${s.n?Math.round(s.done/s.n*100):0}%</b><div class="bar"><i style="width:${s.n?s.done/s.n*100:0}%"></i></div></div>
     <div><span class="meta">Kosten${b?' / budget':''}</span><b>${esc(eur(s.spent))}${b?' / '+esc(eur(b)):''}</b>${b?`<div class="bar ${s.spent>b?'over':''}"><i style="width:${Math.min(100,s.spent/b*100)}%"></i></div>`:''}</div>
     <div><span class="meta">Open / te laat</span><b>${s.open} / ${s.late}</b></div>
@@ -612,7 +635,9 @@ const SEAT={zitten:'Zitten',staan:'Staan'};
 const guestsOf=pid=>Object.values(G).filter(g=>g.projectId===pid);
 const grpSort=(a,b)=>(a===NOGRP)-(b===NOGRP)||(a==='Andere')-(b==='Andere')||a.localeCompare(b,'nl');
 function groupsOf(pid){const s=new Set(GROUPS_DEF);guestsOf(pid).forEach(g=>g.group&&s.add(g.group));return [...s].sort(grpSort)}
-function gCount(l){const ja=l.filter(g=>g.rsvp==='ja').length,nee=l.filter(g=>g.rsvp==='nee').length,exp=l.filter(g=>g.rsvp!=='nee');return{n:l.length,ja,nee,open:l.length-ja-nee,zit:exp.filter(g=>g.seat==='zitten').length,staan:exp.filter(g=>g.seat==='staan').length}}
+const DIN_DEF=['Gezin','Broers&Zussen'];
+const onRec=g=>g.rec!==false,onDin=g=>g.din===true;
+function gCount(l){const ja=l.filter(g=>g.rsvp==='ja').length,nee=l.filter(g=>g.rsvp==='nee').length,exp=l.filter(g=>g.rsvp!=='nee');return{n:l.length,ja,nee,open:l.length-ja-nee,zit:exp.filter(g=>g.seat==='zitten').length,staan:exp.filter(g=>g.seat==='staan').length,rec:l.filter(onRec).length,din:l.filter(onDin).length}}
 function guestRow(g){
   const st3=[['ja','Komt'],['nee','Komt niet'],['','?']].map(([v,t])=>`<button type="button" class="${v}" data-gstat="${esc(g.id)}|${v}" aria-pressed="${(g.rsvp||'')===v}" title="${v===''?'Geen antwoord':t}">${t}</button>`).join('');
   const c=[];
@@ -627,27 +652,29 @@ function guestRow(g){
   if(g.email)c.push(`<span class="chip">${esc(g.email)}</span>`);
   return `<div class="t g"><div class="tt"><b>${esc(g.name)}</b><div class="chips">${c.join('')}</div>${g.notes?`<span class="pn">${esc(g.notes)}</span>`:''}${(k=>k&&cLine(k)?`<span class="pn">${esc(cLine(k))}</span>`:'')(g.contactId&&C[g.contactId])}</div>
     <label class="inv"><input type="checkbox" data-ginv="${esc(g.id)}" ${g.invited?'checked':''}> uitgenodigd</label>
+    <label class="inv"><input type="checkbox" data-grec="${esc(g.id)}" ${onRec(g)?'checked':''}> receptie</label>
+    <label class="inv"><input type="checkbox" data-gdin="${esc(g.id)}" ${onDin(g)?'checked':''}> diner</label>
     <div class="seg" role="group" aria-label="Aanwezigheid ${esc(g.name)}">${st3}</div>
     <button class="ed" data-gedit="${esc(g.id)}" aria-label="Bewerk ${esc(g.name)}">Bewerk</button></div>`;
 }
 function vGuests(p){
   const all=guestsOf(p.id),c=gCount(all),inv=all.filter(g=>g.invited).length,diet=all.filter(g=>g.diet&&g.rsvp!=='nee').length;
-  const F={alle:()=>true,ja:g=>g.rsvp==='ja',nee:g=>g.rsvp==='nee',open:g=>!g.rsvp,uitnod:g=>!g.invited,dieet:g=>!!g.diet,zitten:g=>g.seat==='zitten',staan:g=>g.seat==='staan',zonderadres:g=>!(g.contactId&&C[g.contactId]),voorstel:g=>!(g.contactId&&C[g.contactId])&&suggest(g).length>0};
+  const F={alle:()=>true,ja:g=>g.rsvp==='ja',nee:g=>g.rsvp==='nee',open:g=>!g.rsvp,uitnod:g=>!g.invited,dieet:g=>!!g.diet,zitten:g=>g.seat==='zitten',staan:g=>g.seat==='staan',receptie:g=>onRec(g),diner:g=>onDin(g),zonderadres:g=>!(g.contactId&&C[g.contactId]),voorstel:g=>!(g.contactId&&C[g.contactId])&&suggest(g).length>0};
   let gs=all.filter(g=>match(g.name,g.group,g.cat2,SEAT[g.seat],g.diet,g.notes,g.email,g.phone,g.address)).filter(F[st.gfilt]||F.alle);
   if(st.ggroup)gs=gs.filter(g=>(g.group||NOGRP)===st.ggroup);
   if(st.gcat2)gs=gs.filter(g=>(g.cat2||'')===st.gcat2);
-  const fb=[['alle','Alle'],['ja','Komt'],['nee','Komt niet'],['open','Geen antwoord'],['uitnod','Nog niet uitgenodigd'],['zitten','Zitten'],['staan','Staan'],['dieet','Dieetwensen'],['zonderadres','Zonder adres'],['voorstel','Met adresvoorstel']].map(([k,t])=>`<button data-gfilt="${k}" aria-pressed="${(st.gfilt||'alle')===k}">${t}</button>`).join('');
+  const fb=[['alle','Alle'],['ja','Komt'],['nee','Komt niet'],['open','Geen antwoord'],['uitnod','Nog niet uitgenodigd'],['receptie','Receptie'],['diner','Diner'],['zitten','Zitten'],['staan','Staan'],['dieet','Dieetwensen'],['zonderadres','Zonder adres'],['voorstel','Met adresvoorstel']].map(([k,t])=>`<button data-gfilt="${k}" aria-pressed="${(st.gfilt||'alle')===k}">${t}</button>`).join('');
   const used=[...new Set(all.map(g=>g.group||NOGRP))].sort(grpSort);
   const c2=[...new Set(all.map(g=>g.cat2).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));
   const sel=`<select class="gsel" id="gGroupF" aria-label="Categorie"><option value="">Alle categorieën</option>${used.map(x=>`<option ${st.ggroup===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`+(c2.length?`<select class="gsel" id="gCat2F" aria-label="Categorie 2"><option value="">Alle (categorie 2)</option>${c2.map(x=>`<option ${st.gcat2===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'');
-  const tab=used.length?`<div class="scroll"><table class="gtab"><thead><tr><th>Categorie</th><th class="n">Gasten</th><th class="n">Komt</th><th class="n">Komt niet</th><th class="n">Geen antw.</th><th class="n">Zitten</th><th class="n">Staan</th></tr></thead><tbody>${used.map(x=>{const k=gCount(all.filter(g=>(g.group||NOGRP)===x));return `<tr><td>${esc(x)}</td><td class="n">${k.n}</td><td class="n">${k.ja}</td><td class="n">${k.nee}</td><td class="n">${k.open}</td><td class="n">${k.zit}</td><td class="n">${k.staan}</td></tr>`}).join('')}<tr><td><b>Totaal</b></td><td class="n"><b>${c.n}</b></td><td class="n"><b>${c.ja}</b></td><td class="n"><b>${c.nee}</b></td><td class="n"><b>${c.open}</b></td><td class="n"><b>${c.zit}</b></td><td class="n"><b>${c.staan}</b></td></tr></tbody></table></div>`:'';
+  const tab=used.length?`<div class="scroll"><table class="gtab"><thead><tr><th>Categorie</th><th class="n">Gasten</th><th class="n">Komt</th><th class="n">Komt niet</th><th class="n">Geen antw.</th><th class="n">Zitten</th><th class="n">Staan</th><th class="n">Receptie</th><th class="n">Diner</th></tr></thead><tbody>${used.map(x=>{const k=gCount(all.filter(g=>(g.group||NOGRP)===x));return `<tr><td>${esc(x)}</td><td class="n">${k.n}</td><td class="n">${k.ja}</td><td class="n">${k.nee}</td><td class="n">${k.open}</td><td class="n">${k.zit}</td><td class="n">${k.staan}</td><td class="n">${k.rec}</td><td class="n">${k.din}</td></tr>`}).join('')}<tr><td><b>Totaal</b></td><td class="n"><b>${c.n}</b></td><td class="n"><b>${c.ja}</b></td><td class="n"><b>${c.nee}</b></td><td class="n"><b>${c.open}</b></td><td class="n"><b>${c.zit}</b></td><td class="n"><b>${c.staan}</b></td><td class="n"><b>${c.rec}</b></td><td class="n"><b>${c.din}</b></td></tr></tbody></table></div>`:'';
   const secs=[...new Set(gs.map(g=>g.group||NOGRP))].sort(grpSort).map(x=>{const l=gs.filter(g=>(g.group||NOGRP)===x).sort((a,b)=>a.name.localeCompare(b.name,'nl')),k=gCount(l);
     return `<div class="grph"><h2 class="sec">${esc(x)}</h2><span class="meta">${k.n} ${k.n===1?'gast':'gasten'} · ${k.ja} ${k.ja===1?'komt':'komen'}</span></div><div class="list">${l.map(guestRow).join('')}</div>`}).join('');
   return `<div class="kpis k4">
     <div><span class="meta">Gasten</span><b>${c.n}</b><span class="meta">${inv} uitgenodigd</span></div>
     <div><span class="meta">Komt / komt niet</span><b>${c.ja} / ${c.nee}</b><div class="bar"><i style="width:${c.n?c.ja/c.n*100:0}%"></i></div></div>
     <div><span class="meta">Nog geen antwoord</span><b>${c.open}</b><span class="meta">${diet} met dieetwensen</span></div>
-    <div><span class="meta">Zitten / staan</span><b>${c.zit} / ${c.staan}</b><span class="meta">zonder wie niet komt</span></div>
+    <div><span class="meta">Receptie / diner</span><b>${c.rec} / ${c.din}</b><span class="meta">zitten / staan: ${c.zit} / ${c.staan}</span></div>
    </div>
    ${tab}
    <form class="add" id="gqa"><input id="gqaIn" placeholder="Nieuwe gast, bv. Jan Peeters, Vrienden-1" aria-label="Nieuwe gast"><button class="pri">Toevoegen</button></form>
@@ -703,7 +730,7 @@ function openG(id){
   $('dGt').textContent=id?'Gast bewerken':'Nieuwe gast';
   $('gGroups').innerHTML=groupsOf(st.pid).map(x=>`<option value="${esc(x)}">`).join('');
   $('gCat2s').innerHTML=[...new Set(guestsOf(st.pid).map(x=>x.cat2).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('');
-  $('gName').value=g.name||'';$('gGroup').value=g.group||'';$('gRsvp').value=g.rsvp||'';$('gCat2').value=g.cat2||'';$('gSeat').value=g.seat||'';fillPartner(id);$('gPartner').value=g.partner&&G[g.partner]?g.partner:'';$('gInv').checked=!!g.invited;
+  $('gName').value=g.name||'';$('gGroup').value=g.group||'';$('gRsvp').value=g.rsvp||'';$('gRec').checked=id?onRec(g):true;$('gDin').checked=id?onDin(g):false;$('gCat2').value=g.cat2||'';$('gSeat').value=g.seat||'';fillPartner(id);$('gPartner').value=g.partner&&G[g.partner]?g.partner:'';$('gInv').checked=!!g.invited;
   $('gAddr').value=g.address||'';$('gMail').value=g.email||'';$('gTel').value=g.phone||'';$('gDiet').value=g.diet||'';$('gNotes').value=g.notes||'';
   $('gDel').hidden=!id;$('dG').showModal();
 }
@@ -711,7 +738,7 @@ $('fG').addEventListener('submit',e=>{
   e.preventDefault();const id=editG||uid(),old=G[id]||{id,projectId:st.pid,created:Date.now()};
   const np=$('gPartner').value===id?'':$('gPartner').value;
   linkPartner(id,old.partner,np);
-  put('guests',{...old,partner:np,name:$('gName').value.trim(),group:$('gGroup').value.trim(),cat2:$('gCat2').value.trim(),seat:$('gSeat').value,rsvp:$('gRsvp').value,invited:$('gInv').checked,address:$('gAddr').value.trim(),email:$('gMail').value.trim(),phone:$('gTel').value.trim(),diet:$('gDiet').value.trim(),notes:$('gNotes').value});
+  put('guests',{...old,partner:np,name:$('gName').value.trim(),group:$('gGroup').value.trim(),cat2:$('gCat2').value.trim(),seat:$('gSeat').value,rsvp:$('gRsvp').value,invited:$('gInv').checked,rec:$('gRec').checked,din:$('gDin').checked,address:$('gAddr').value.trim(),email:$('gMail').value.trim(),phone:$('gTel').value.trim(),diet:$('gDiet').value.trim(),notes:$('gNotes').value});
   $('dG').close();
 });
 $('gDel').onclick=()=>{const g=G[editG];if(!g)return;$('dG').close();const pt=g.partner&&G[g.partner]?.partner===g.id?G[g.partner]:null;if(pt)put('guests',{...pt,partner:''});del('guests',g.id);flash('Gast “'+g.name+'” verwijderd.',()=>{put('guests',g);if(pt)put('guests',pt)})};
@@ -720,7 +747,7 @@ function addGuestQuick(v){
   if(k>0){name=v.slice(0,k).trim();const x=v.slice(k+1).trim();group=groupsOf(st.pid).find(g=>g.toLowerCase()===x.toLowerCase())||x}
   if(!name)return false;
   if(guestsOf(st.pid).some(g=>g.name.toLowerCase()===name.toLowerCase()&&(g.group||'')===group)){flash('“'+name+'” staat al op de gastenlijst in deze categorie.');return false}
-  put('guests',{id:uid(),projectId:st.pid,name,group,cat2:'',seat:'',rsvp:'',invited:false,address:'',email:'',phone:'',diet:'',notes:'',created:Date.now()});
+  put('guests',{id:uid(),projectId:st.pid,name,group,cat2:'',seat:'',rsvp:'',invited:false,rec:true,din:DIN_DEF.includes(group),address:'',email:'',phone:'',diet:'',notes:'',created:Date.now()});
   if(group&&guestsOf(st.pid).filter(g=>g.group===group).length===1)flash('Nieuwe categorie “'+group+'” aangemaakt.');
   return true;
 }
@@ -775,6 +802,78 @@ $('fC').addEventListener('submit',e=>{
 });
 $('cDel').onclick=()=>{const c=C[editC];if(!c)return;$('dC').close();del('contacts',c.id);flash('“'+c.name+'” verwijderd uit het adresboek.',()=>put('contacts',c))};
 
+/* ---------- kostenraming (huwelijk) ---------- */
+const RUBS=['Receptie','Diner','Huwelijk'];
+const eur2=n=>'€ '+(+n||0).toLocaleString('nl-BE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const costsOf=pid=>Object.values(K).filter(k=>k.projectId===pid);
+function gCnt(pid,mode){const l=guestsOf(pid).filter(g=>g.rsvp!=='nee');return mode==='din'?l.filter(g=>g.seat==='zitten').length:l.length}
+const pctRub=r=>r==='Receptie'||r==='Diner';
+/* 'Drank uitgebreid' en 'Drank beperkt' vullen elkaar aan tot 100% (per rubriek Receptie/Diner) */
+const drankKind=d=>{d=String(d||'').toLowerCase();return d.startsWith('drank uitgebreid')?'u':d.startsWith('drank beperkt')?'b':''};
+function drankPartner(k){const t=drankKind(k.desc);if(!t||!pctRub(k.rub))return null;return costsOf(k.projectId).find(x=>x.id!==k.id&&x.rub===k.rub&&drankKind(x.desc)===(t==='u'?'b':'u'))||null}
+function setPct(k,v){
+  v=v===''||v==null?'':Math.min(100,Math.max(0,+v));
+  put('costs',{...k,pct:v});
+  const o=drankPartner(k);if(o)put('costs',{...o,pct:v===''?'':100-v});
+}
+function drankCheck(pid,r){
+  const l=costsOf(pid).filter(x=>x.rub===r&&drankKind(x.desc));if(l.length<2)return '';
+  const a=l.find(x=>drankKind(x.desc)==='u'),b=l.find(x=>drankKind(x.desc)==='b');
+  if(!hasN(a?.pct)&&!hasN(b?.pct))return '';
+  const sum=(+a?.pct||0)+(+b?.pct||0);
+  return `<p class="meta" style="margin:6px 0 0;${sum===100?'':'color:var(--bad);font-weight:600'}">Drank: uitgebreid ${hasN(a?.pct)?a.pct:0}% + beperkt ${hasN(b?.pct)?b.pct:0}% = ${sum}%${sum===100?'':' – moet samen 100% zijn'}</p>`;
+}
+function pctBase(k){const l=guestsOf(k.projectId).filter(g=>g.rsvp!=='nee');return k.rub==='Diner'?l.filter(onDin).length:l.filter(onRec).length}
+function kQty(k){
+  if(pctRub(k.rub)&&hasN(k.pct))return Math.round(pctBase(k)*(+k.pct)/100);
+  return k.mode==='rec'||k.mode==='din'?gCnt(k.projectId,k.mode):(k.qty===''||k.qty==null?null:+k.qty)}
+function kEst(k){const q=kQty(k),u=+k.unit||0;return q==null?u:q*u}
+function rubsOf(pid){const s=[...RUBS];costsOf(pid).forEach(k=>k.rub&&!s.includes(k.rub)&&s.push(k.rub));return s}
+function kRow(k){
+  const usePct=pctRub(k.rub)&&hasN(k.pct),auto=usePct||k.mode==='rec'||k.mode==='din',q=kQty(k),fixed=!auto&&(k.qty===''||k.qty==null);
+  const pIn=pctRub(k.rub)?`<input class="kin kp" type="number" min="0" max="100" step="1" inputmode="decimal" value="${hasN(k.pct)?esc(k.pct):''}" placeholder="–" data-kp="${esc(k.id)}" aria-label="Percentage ${esc(k.desc)}"><span class="meta">%</span>`:'<span class="kpgap"></span>';
+  const qIn=auto?`<span class="kq" title="${usePct?k.pct+'% van '+pctBase(k)+' gasten zonder \'komt niet\' ('+(k.rub==='Diner'?'diner':'receptie')+')':'uit gastenlijst'}"><b>${q}</b> <span class="meta">pers.</span></span>`:`<input class="kin" type="number" min="0" step="1" inputmode="numeric" value="${fixed?'':esc(k.qty)}" placeholder="–" data-kq="${esc(k.id)}" aria-label="Aantal ${esc(k.desc)}">`;
+  const uIn=`<input class="kin" type="number" min="0" step="0.01" inputmode="decimal" value="${hasN(k.unit)?esc(k.unit):''}" placeholder="?" data-ku="${esc(k.id)}" aria-label="Bedrag ${esc(k.desc)}">`;
+  return `<div class="t krow"><div class="tt"><b>${esc(k.desc)}</b>${k.sup||k.paid||k.notes?`<div class="chips">${k.sup?`<span class="chip">${esc(k.sup)}</span>`:''}${k.paid?'<span class="chip next">betaald</span>':''}</div>`:''}${k.notes?`<span class="pn">${esc(k.notes)}</span>`:''}</div>
+   <div class="kcalc">${pIn}${qIn}<span class="meta">×</span>${uIn}<span class="meta">=</span><b class="ksub">${hasN(k.unit)?esc(eur2(kEst(k))):'?'}</b></div>
+   <button class="ed" data-kedit="${esc(k.id)}" aria-label="Bewerk ${esc(k.desc)}">Bewerk</button></div>`;
+}
+function rubTot(pid,r){return costsOf(pid).filter(k=>(k.rub||'')===r).reduce((a,k)=>a+kEst(k),0)}
+function vCosts(p){
+  const all=costsOf(p.id),tot=all.reduce((a,k)=>a+kEst(k),0),b=+p.budget||0,open=all.filter(k=>!hasN(k.unit)).length;
+
+  const secs=rubsOf(p.id).map(r=>{const l=all.filter(k=>(k.rub||'')===r).sort((a,b)=>(a.created||0)-(b.created||0));
+    return `<div class="grph"><h2 class="sec">${esc(r)}</h2><span class="meta">subtotaal <b style="color:var(--ink);font-size:18px">${esc(eur2(rubTot(p.id,r)))}</b></span></div><div class="list">${l.map(kRow).join('')||'<div class="t meta">Nog geen kosten.</div>'}</div>${drankCheck(p.id,r)}<div class="filt" style="margin-top:8px"><button class="btn2" data-knew="${esc(r)}" style="min-height:36px">+ kostenlijn in ${esc(r)}</button></div>`}).join('');
+  return `<div class="kpis k4">
+    <div><span class="meta">Totaal receptie</span><b>${esc(eur2(rubTot(p.id,'Receptie')))}</b></div>
+    <div><span class="meta">Totaal huwelijk</span><b>${esc(eur2(rubTot(p.id,'Huwelijk')))}</b></div>
+    <div><span class="meta">Totaal diner</span><b>${esc(eur2(rubTot(p.id,'Diner')))}</b></div>
+    <div><span class="meta">Algemeen totaal</span><b>${esc(eur2(tot))}</b>${b?`<div class="bar ${tot>b?'over':''}"><i style="width:${Math.min(100,tot/b*100)}%"></i></div><span class="meta">budget ${esc(eur2(b))}</span>`:''}</div>
+   </div>
+   ${open?`<p class="meta"><b style="color:var(--bad)">${open} ${open===1?'lijn':'lijnen'} nog zonder bedrag (?)</b></p>`:''}
+   <p class="meta">Percentages, aantallen en bedragen kun je rechtstreeks aanpassen in de vakjes. Een percentage (bij Receptie en Diner) berekent het aantal uit de gasten met Receptie of Diner aangevinkt, zonder wie “komt niet” antwoordde. Laat het aantal leeg voor een vast bedrag. Subtotalen en totalen worden berekend.</p>
+   <div class="filt"><button class="btn2" data-knew="" style="min-height:36px">+ Nieuwe rubriek of kostenlijn</button></div>
+   ${secs}`;
+}
+let editK=null;
+let kOrigQty='';
+function kCalcTxt(){const r=$('kRub').value.trim(),usePct=pctRub(r)&&$('kPct').value!=='';$('kPct').disabled=!pctRub(r);if(!usePct&&$('kQty').disabled)$('kQty').value=kOrigQty;$('kQty').disabled=usePct;if(usePct)$('kQty').value=kQty({projectId:st.pid,rub:r,pct:+$('kPct').value});const q=$('kQty').value===''?null:+$('kQty').value,u=+$('kUnit').value||0;$('kCalc').textContent='Raming: '+(q==null?eur2(u)+' (vast bedrag)':q+' × '+eur2(u)+' = '+eur2(q*u))}
+['kPct','kQty','kUnit','kRub'].forEach(i=>$(i).addEventListener('input',kCalcTxt));
+function openK(id,rub){
+  editK=id||null;const k=id?K[id]:{rub:rub||'',mode:'man'};
+  $('dKt').textContent=id?'Kostenlijn bewerken':'Nieuwe kostenlijn';
+  $('kRubs').innerHTML=rubsOf(st.pid).map(r=>`<option value="${esc(r)}">`).join('');
+  $('kRub').value=k.rub||'';$('kDesc').value=k.desc||'';$('kSup').value=k.sup||'';$('kPct').value=hasN(k.pct)?k.pct:'';$('kQty').value=hasN(k.qty)?k.qty:'';kOrigQty=$('kQty').value;$('kQty').disabled=false;$('kUnit').value=hasN(k.unit)?k.unit:'';$('kAct').value=hasN(k.act)?k.act:'';$('kPaid').checked=!!k.paid;$('kNotes').value=k.notes||'';
+  $('kDel').hidden=!id;kCalcTxt();$('dK').showModal();(k.rub?$('kDesc'):$('kRub')).focus();
+}
+$('fK').addEventListener('submit',e=>{
+  e.preventDefault();const id=editK||uid(),old=K[id]||{id,projectId:st.pid,created:Date.now()},n=i=>$(i).value===''?'':+$(i).value,r=$('kRub').value.trim(),pc=pctRub(r)?n('kPct'):'';
+  const nk={...old,rub:$('kRub').value.trim(),desc:$('kDesc').value.trim(),sup:$('kSup').value.trim(),mode:'man',pct:pc,qty:pc===''?n('kQty'):(old.qty??''),unit:n('kUnit'),act:n('kAct'),paid:$('kPaid').checked,notes:$('kNotes').value};
+  put('costs',nk);if(hasN(nk.pct)||hasN(old.pct))setPct(nk,nk.pct);
+  $('dK').close();
+});
+$('kDel').onclick=()=>{const k=K[editK];if(!k)return;$('dK').close();del('costs',k.id);flash('Kostenlijn verwijderd.',()=>put('costs',k))};
+
 /* ---------- acties ---------- */
 function go(v,pid){if(v==='proj'&&pid&&pid!==st.pid){st.pview='taken';st.ggroup='';st.gcat2='';st.gfilt='alle'}st.view=v;if(pid)st.pid=pid;if(v==='proj')st.filt='open';render();scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.v)});
@@ -821,6 +920,8 @@ $('main').addEventListener('click',e=>{
   const ce=e.target.closest('[data-cedit]');if(ce)return openC(ce.dataset.cedit);
   if(e.target.id==='cNew')return openC(null);
   const pv=e.target.closest('[data-pview]');if(pv){st.pview=pv.dataset.pview;return render()}
+  const kn=e.target.closest('[data-knew]');if(kn)return openK(null,kn.dataset.knew);
+  const ke=e.target.closest('[data-kedit]');if(ke)return openK(ke.dataset.kedit);
   const gf=e.target.closest('[data-gfilt]');if(gf){st.gfilt=gf.dataset.gfilt;return render()}
   const gb=e.target.closest('[data-gstat]');if(gb){const [id,v]=gb.dataset.gstat.split('|'),g=G[id];if(g)put('guests',{...g,rsvp:v});return}
   const gp=e.target.closest('[data-gpart]');if(gp)return openPk(gp.dataset.gpart);
@@ -833,7 +934,12 @@ $('main').addEventListener('click',e=>{
   if(e.target.id==='editP')return openP(st.pid);
 });
 $('main').addEventListener('change',e=>{
+  if(e.target.dataset.kq!=null&&e.target.matches('[data-kq]')){const k=K[e.target.dataset.kq];if(k)put('costs',{...k,qty:e.target.value===''?'':+e.target.value})}
+  if(e.target.matches('[data-kp]')){const k=K[e.target.dataset.kp];if(k)setPct(k,e.target.value)}
+  if(e.target.matches('[data-ku]')){const k=K[e.target.dataset.ku];if(k)put('costs',{...k,unit:e.target.value===''?'':+e.target.value})}
   if(e.target.dataset.tick)tick(e.target.dataset.tick);
+  if(e.target.dataset.grec){const g=G[e.target.dataset.grec];if(g)put('guests',{...g,rec:e.target.checked})}
+  if(e.target.dataset.gdin){const g=G[e.target.dataset.gdin];if(g)put('guests',{...g,din:e.target.checked})}
   if(e.target.dataset.ginv){const g=G[e.target.dataset.ginv];if(g)put('guests',{...g,invited:e.target.checked})}
   if(e.target.id==='gGroupF'){st.ggroup=e.target.value;render()}
   if(e.target.id==='gCat2F'){st.gcat2=e.target.value;render()}
@@ -956,10 +1062,16 @@ function contactCsv(){
   const rows=Object.values(C).sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(c=>[c.name,c.cat||'Privé',c.street,c.nr,c.zip,c.city,c.tel,c.fax,c.gsm,c.email,c.adults,c.kids,c.medium]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
+function costCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const h=['Project','Rubriek','Omschrijving','Leverancier','Percentage','Aantal','Prijs per stuk','Raming','Werkelijk','Betaald','Notities'];
+  const rows=Object.values(K).map(k=>[P[k.projectId]?.name,k.rub,k.desc,k.sup,hasN(k.pct)&&pctRub(k.rub)?k.pct+'%':'',kQty(k)??'',k.unit,kEst(k).toFixed(2).replace('.',','),hasN(k.act)?String(k.act).replace('.',','):'',k.paid?'ja':'nee',k.notes]);
+  return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+}
 function guestCsv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const h=['Project','Naam','Categorie','Categorie 2','Partner','Adresboek','Adres','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
-  const rows=Object.values(G).sort((a,b)=>(a.group||'').localeCompare(b.group||'','nl')||a.name.localeCompare(b.name,'nl')).map(g=>[P[g.projectId]?.name,g.name,g.group,g.cat2,G[g.partner]?.name||'',C[g.contactId]?.name||'',C[g.contactId]?cLine(C[g.contactId]):'',SEAT[g.seat]||'',g.rsvp==='ja'?'komt':g.rsvp==='nee'?'komt niet':'geen antwoord',g.invited?'ja':'nee',g.address,g.email,g.phone,g.diet,g.notes]);
+  const h=['Project','Naam','Categorie','Categorie 2','Partner','Adresboek','Adres','Receptie','Diner','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
+  const rows=Object.values(G).sort((a,b)=>(a.group||'').localeCompare(b.group||'','nl')||a.name.localeCompare(b.name,'nl')).map(g=>[P[g.projectId]?.name,g.name,g.group,g.cat2,G[g.partner]?.name||'',C[g.contactId]?.name||'',C[g.contactId]?cLine(C[g.contactId]):'',onRec(g)?'ja':'nee',onDin(g)?'ja':'nee',SEAT[g.seat]||'',g.rsvp==='ja'?'komt':g.rsvp==='nee'?'komt niet':'geen antwoord',g.invited?'ja':'nee',g.address,g.email,g.phone,g.diet,g.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
 let busy=false;
@@ -967,6 +1079,7 @@ async function backup(reason){
   const s=stamp();
   await store.writeFile('L&R Privé back-up '+s+(reason?' ('+reason+')':'')+'.json',JSON.stringify(snapshot(),null,1),'back-ups');
   if(!reason)await store.writeFile('L&R Privé taken '+s+'.csv',toCsv(),'back-ups');
+  if(!reason&&Object.keys(K).length)await store.writeFile('L&R Privé kostenraming '+s+'.csv',costCsv(),'back-ups');
   if(!reason&&Object.keys(C).length)await store.writeFile('L&R Privé adresboek '+s+'.csv',contactCsv(),'back-ups');
   if(!reason&&Object.keys(G).length)await store.writeFile('L&R Privé gasten '+s+'.csv',guestCsv(),'back-ups');
 }
@@ -995,7 +1108,7 @@ $('fR').addEventListener('submit',async e=>{
   busy=true;
   try{
     await backup('voor terugzetten');
-    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));G={};(rData.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));C={};(rData.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));
+    P={};T={};rData.projects.forEach(p=>p?.id&&(P[p.id]=p));rData.tasks.forEach(t=>t?.id&&(T[t.id]=t));G={};(rData.guests||[]).forEach(g=>g?.id&&(G[g.id]=g));C={};(rData.contacts||[]).forEach(c=>c?.id&&(C[c.id]=c));K={};(rData.costs||[]).forEach(k=>k?.id&&(K[k.id]=k));
     await saveNow(true);$('dR').close();go('home');
     flash('Teruggezet: '+rData.projects.length+' projecten en '+rData.tasks.length+' taken.');
   }catch(x){if(x?.auth){$('dR').close();needAuth()}else rErr('Terugzetten mislukt: '+(x?.message||x))}
