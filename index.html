@@ -247,6 +247,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
     <label>Deadline<input id="tDue" type="date"></label>
     <label>Herhalen<select id="tRec"><option value="">Niet</option><option value="dag">Dagelijks</option><option value="jaar">Elk jaar</option><option value="kwartaal">Elk kwartaal</option><option value="maand">Elke maand</option><option value="week">Elke week</option><option value="2week">Tweewekelijks</option></select></label>
   </div>
+  <div class="two"><label>Startdatum<input id="tStart" type="date"></label><label>Einddatum<input id="tEnd" type="date"></label></div>
+  <p id="tErr" class="xerr" hidden></p>
   <div class="two" id="tDaysRow" hidden><label>Weekdag<select id="tD1"></select></label><label id="tD2l">Tweede weekdag<select id="tD2"></select></label></div>
   <div class="two">
     <label>Kost (€)<input id="tCost" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -340,8 +342,8 @@ let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle'
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='4.0 · 29 dec. 2026';
-const APPV=40; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+const VERSIE='4.1 · 29 dec. 2026';
+const APPV=41; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
 let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -503,6 +505,7 @@ function chips(t,showProj){
   const c=[];const td=today();
   if(t.who)c.push(`<span class="chip who">${esc(t.who)}</span>`);
   if(t.due){const cls=late(t)?'late':(!t.done&&t.due<=addDays(td,7)?'soon':'');c.push(`<span class="chip ${cls}">${late(t)?'te laat · ':''}${esc(fd(t.due))}</span>`)}
+  if(t.start||t.end)c.push(`<span class="chip">${t.start&&t.end?esc(fd(t.start))+' – '+esc(fd(t.end)):t.start?'vanaf '+esc(fd(t.start)):'tot '+esc(fd(t.end))}</span>`);
   const a=t.after&&T[t.after];
   if(a)c.push(`<span class="chip ${!a.done&&!t.done?'wait':'next'}">${a.done?'na':'wacht op'}: ${esc(a.title)}</span>`);
   const nx=Object.values(T).filter(x=>x.after===t.id&&!x.done);
@@ -750,7 +753,8 @@ function tick(id){
   put('tasks',nt);
   if(nt.done&&t.rec){
     const base=t.due||today();
-    put('tasks',{...t,id:uid(),done:false,doneAt:null,cost:'',due:nextDue(t),created:Date.now()});
+    const nd=nextDue(t),dd=Math.round((pd(nd)-pd(base))/864e5);
+    put('tasks',{...t,id:uid(),done:false,doneAt:null,cost:'',due:nd,start:t.start?addDays(t.start,dd):'',end:t.end?addDays(t.end,dd):'',created:Date.now()});
     flash('Klaar. Volgende keer staat gepland op '+fd(nextDue(t))+'.');
   }
   if(nt.done){const nx=Object.values(T).filter(x=>x.after===t.id&&!x.done);if(nx.length)flash((t.rec?'Klaar. Volgende keer: '+fd(nextDue(t))+'. ':'Klaar. ')+'Volgende stap: '+nx.map(x=>x.title+(x.who?' ('+x.who+')':'')).join(', '))}
@@ -876,7 +880,7 @@ function fillAfter(pid,self){
 function openT(id){
   editT=id;const t=T[id];
   $('tProj').innerHTML=Object.values(P).sort((a,b)=>(a.name||'').localeCompare(b.name||'','nl')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-  $('tTitle').value=t.title||'';$('tDue').value=t.due||'';$('tRec').value=t.rec||'';$('tCost').value=t.cost||'';$('tProj').value=t.projectId;$('tNotes').value=t.notes||'';$('tWho').value=t.who||'';$('tD1').value=String((t.days||[])[0]??1);$('tD2').value=String((t.days||[])[1]??4);showDays();
+  $('tTitle').value=t.title||'';$('tDue').value=t.due||'';$('tStart').value=t.start||'';$('tEnd').value=t.end||'';$('tErr').hidden=true;$('tRec').value=t.rec||'';$('tCost').value=t.cost||'';$('tProj').value=t.projectId;$('tNotes').value=t.notes||'';$('tWho').value=t.who||'';$('tD1').value=String((t.days||[])[0]??1);$('tD2').value=String((t.days||[])[1]??4);showDays();
   fillAfter(t.projectId,id);$('tAfter').value=t.after&&T[t.after]?t.after:'';
   $('tProj').onchange=()=>fillAfter($('tProj').value,id);
   $('dT').showModal();
@@ -884,8 +888,10 @@ function openT(id){
 $('fT').addEventListener('submit',e=>{
   e.preventDefault();const t=T[editT];if(!t)return $('dT').close();
   const rec=$('tRec').value,days=rec==='week'?[+$('tD1').value]:rec==='2week'?[+$('tD1').value,+$('tD2').value]:[];
+  const start=$('tStart').value,end=$('tEnd').value;
+  if(start&&end&&end<start){$('tErr').textContent='De einddatum ligt vóór de startdatum.';$('tErr').hidden=false;return}
   let due=$('tDue').value;if(days.length&&(!due||!days.includes(pd(due).getDay())))due=nextOn(due||today(),days,true);
-  put('tasks',{...t,title:$('tTitle').value.trim(),due,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value});
+  put('tasks',{...t,title:$('tTitle').value.trim(),due,start,end,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value});
   $('dT').close();
 });
 $('tDel').onclick=()=>{const t=T[editT];$('dT').close();del('tasks',t.id);flash('Taak verwijderd.',()=>put('tasks',t))};
@@ -895,8 +901,8 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 const stamp=()=>{const d=new Date();return ds(d)+' '+pad(d.getHours())+'u'+pad(d.getMinutes())};
 function toCsv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const h=['Project','Soort','Taak','Wie','Deadline','Herhaling','Weekdagen','Kost','Status','Voorganger','Notities'];
-  const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
+  const h=['Project','Soort','Taak','Wie','Startdatum','Einddatum','Deadline','Herhaling','Weekdagen','Kost','Status','Voorganger','Notities'];
+  const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.start,t.end,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function contactCsv(){
