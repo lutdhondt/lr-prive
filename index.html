@@ -225,6 +225,12 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
   <label>Notities<textarea id="gNotes"></textarea></label>
   <div class="foot"><button type="button" class="del" id="gDel">Verwijderen</button><button type="button" class="btn2" data-close>Annuleren</button><button class="pri">Bewaren</button></div>
 </form></dialog>
+<dialog id="dAd"><form id="fAd">
+  <h2 id="adT">Adres koppelen</h2>
+  <input id="adQ" type="search" placeholder="Zoek in het adresboek…" aria-label="Zoek in het adresboek" autocomplete="off" style="height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px">
+  <div id="adList" class="rlist"></div>
+  <div class="foot"><button type="button" class="del" id="adNone">Loskoppelen</button><button type="button" class="btn2" data-close>Annuleren</button></div>
+</form></dialog>
 <dialog id="dPk"><form id="fPk">
   <h2 id="pkT">Partner kiezen</h2>
   <input id="pkQ" type="search" placeholder="Zoek een naam…" aria-label="Zoek een naam" autocomplete="off" style="height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px">
@@ -346,8 +352,8 @@ let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle'
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='4.7 · 29 dec. 2026';
-const APPV=47; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+const VERSIE='4.8 · 29 dec. 2026';
+const APPV=48; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
 let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -612,23 +618,25 @@ function guestRow(g){
   const c=[];
   if(g.seat)c.push(`<span class="chip who">${esc(SEAT[g.seat]||g.seat)}</span>`);
   if(g.cat2)c.push(`<span class="chip">${esc(g.cat2)}</span>`);
+  const ak=g.contactId&&C[g.contactId];
+  c.push(ak?`<button type="button" class="pbtn on" data-gaddr="${esc(g.id)}" title="Adres wijzigen">adres: ${esc(ak.name)}</button>`:`<button type="button" class="pbtn" data-gaddr="${esc(g.id)}">+ adres${(n=>n?' ('+n+' voorstel'+(n>1?'len':'')+')':'')(suggest(g).length)}</button>`);
   const pt=g.partner&&G[g.partner];
   c.push(pt?`<button type="button" class="pbtn on" data-gpart="${esc(g.id)}" title="Partner wijzigen">partner: ${esc(pt.name)}</button>`:`<button type="button" class="pbtn" data-gpart="${esc(g.id)}">+ partner</button>`);
   if(g.diet)c.push(`<span class="chip soon">dieet: ${esc(g.diet)}</span>`);
   if(g.phone)c.push(`<span class="chip">${esc(g.phone)}</span>`);
   if(g.email)c.push(`<span class="chip">${esc(g.email)}</span>`);
-  return `<div class="t g"><div class="tt"><b>${esc(g.name)}</b><div class="chips">${c.join('')}</div>${g.notes?`<span class="pn">${esc(g.notes)}</span>`:''}</div>
+  return `<div class="t g"><div class="tt"><b>${esc(g.name)}</b><div class="chips">${c.join('')}</div>${g.notes?`<span class="pn">${esc(g.notes)}</span>`:''}${(k=>k&&cLine(k)?`<span class="pn">${esc(cLine(k))}</span>`:'')(g.contactId&&C[g.contactId])}</div>
     <label class="inv"><input type="checkbox" data-ginv="${esc(g.id)}" ${g.invited?'checked':''}> uitgenodigd</label>
     <div class="seg" role="group" aria-label="Aanwezigheid ${esc(g.name)}">${st3}</div>
     <button class="ed" data-gedit="${esc(g.id)}" aria-label="Bewerk ${esc(g.name)}">Bewerk</button></div>`;
 }
 function vGuests(p){
   const all=guestsOf(p.id),c=gCount(all),inv=all.filter(g=>g.invited).length,diet=all.filter(g=>g.diet&&g.rsvp!=='nee').length;
-  const F={alle:()=>true,ja:g=>g.rsvp==='ja',nee:g=>g.rsvp==='nee',open:g=>!g.rsvp,uitnod:g=>!g.invited,dieet:g=>!!g.diet,zitten:g=>g.seat==='zitten',staan:g=>g.seat==='staan'};
+  const F={alle:()=>true,ja:g=>g.rsvp==='ja',nee:g=>g.rsvp==='nee',open:g=>!g.rsvp,uitnod:g=>!g.invited,dieet:g=>!!g.diet,zitten:g=>g.seat==='zitten',staan:g=>g.seat==='staan',zonderadres:g=>!(g.contactId&&C[g.contactId]),voorstel:g=>!(g.contactId&&C[g.contactId])&&suggest(g).length>0};
   let gs=all.filter(g=>match(g.name,g.group,g.cat2,SEAT[g.seat],g.diet,g.notes,g.email,g.phone,g.address)).filter(F[st.gfilt]||F.alle);
   if(st.ggroup)gs=gs.filter(g=>(g.group||NOGRP)===st.ggroup);
   if(st.gcat2)gs=gs.filter(g=>(g.cat2||'')===st.gcat2);
-  const fb=[['alle','Alle'],['ja','Komt'],['nee','Komt niet'],['open','Geen antwoord'],['uitnod','Nog niet uitgenodigd'],['zitten','Zitten'],['staan','Staan'],['dieet','Dieetwensen']].map(([k,t])=>`<button data-gfilt="${k}" aria-pressed="${(st.gfilt||'alle')===k}">${t}</button>`).join('');
+  const fb=[['alle','Alle'],['ja','Komt'],['nee','Komt niet'],['open','Geen antwoord'],['uitnod','Nog niet uitgenodigd'],['zitten','Zitten'],['staan','Staan'],['dieet','Dieetwensen'],['zonderadres','Zonder adres'],['voorstel','Met adresvoorstel']].map(([k,t])=>`<button data-gfilt="${k}" aria-pressed="${(st.gfilt||'alle')===k}">${t}</button>`).join('');
   const used=[...new Set(all.map(g=>g.group||NOGRP))].sort(grpSort);
   const c2=[...new Set(all.map(g=>g.cat2).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));
   const sel=`<select class="gsel" id="gGroupF" aria-label="Categorie"><option value="">Alle categorieën</option>${used.map(x=>`<option ${st.ggroup===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`+(c2.length?`<select class="gsel" id="gCat2F" aria-label="Categorie 2"><option value="">Alle (categorie 2)</option>${c2.map(x=>`<option ${st.gcat2===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'');
@@ -665,6 +673,27 @@ $('pkQ').addEventListener('input',drawPk);
 $('pkList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;setPartner(pkFor,b.dataset.pk);$('dPk').close()});
 $('pkNone').onclick=()=>{setPartner(pkFor,'');$('dPk').close()};
 $('fPk').addEventListener('submit',e=>{e.preventDefault();const b=$('pkList').querySelector('[data-pk]');if(b)b.click()});
+/* koppeling gast -> adresboek (alleen vanuit het project; het adresboek zelf blijft los) */
+const words=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/).filter(w=>w.length>=3);
+const STOP=new Set(['en','van','der','den','de','het','fam','familie']);
+function suggest(g){
+  const ws=words(g.name).filter(w=>!STOP.has(w));if(!ws.length)return [];
+  return Object.values(C).filter(c=>{const cw=new Set(words(c.name));return ws.some(w=>cw.has(w))}).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+}
+let adFor=null;
+function drawAd(){
+  const g=G[adFor];if(!g)return;const q=$('adQ').value.trim().toLowerCase(),cur=g.contactId;
+  const sg=suggest(g),sid=new Set(sg.map(c=>c.id));
+  const btn=(c,tag)=>`<button type="button" data-ad="${esc(c.id)}" ${c.id===cur?'style="outline:2px solid var(--ok)"':''}>${tag?'<span class="chip soon">voorstel</span> ':''}${esc(c.name)}${cLine(c)?' <span class="meta">· '+esc(cLine(c))+'</span>':''}</button>`;
+  const ok=c=>!q||(c.name+' '+cLine(c)).toLowerCase().includes(q);
+  const rest=Object.values(C).filter(c=>!sid.has(c.id)&&ok(c)).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+  $('adList').innerHTML=(sg.filter(ok).map(c=>btn(c,1)).join('')+rest.map(c=>btn(c,0)).join(''))||'<p class="meta">Geen adressen gevonden.</p>';
+}
+function openAd(gid){adFor=gid;$('adT').textContent='Adres voor '+(G[gid]?.name||'');$('adQ').value='';$('adNone').hidden=!G[gid]?.contactId;drawAd();$('dAd').showModal();$('adQ').focus()}
+$('adQ').addEventListener('input',drawAd);
+$('adList').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const g=G[adFor];if(g)put('guests',{...g,contactId:b.dataset.ad});$('dAd').close()});
+$('adNone').onclick=()=>{const g=G[adFor];if(g)put('guests',{...g,contactId:''});$('dAd').close()};
+$('fAd').addEventListener('submit',e=>{e.preventDefault();const b=$('adList').querySelector('[data-ad]');if(b)b.click()});
 function fillPartner(self){
   const l=eligible(self);
   $('gPartner').innerHTML='<option value="">Geen</option>'+l.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.group?' ('+esc(x.group)+')':''}</option>`).join('');
@@ -795,6 +824,7 @@ $('main').addEventListener('click',e=>{
   const gf=e.target.closest('[data-gfilt]');if(gf){st.gfilt=gf.dataset.gfilt;return render()}
   const gb=e.target.closest('[data-gstat]');if(gb){const [id,v]=gb.dataset.gstat.split('|'),g=G[id];if(g)put('guests',{...g,rsvp:v});return}
   const gp=e.target.closest('[data-gpart]');if(gp)return openPk(gp.dataset.gpart);
+  const ga=e.target.closest('[data-gaddr]');if(ga)return openAd(ga.dataset.gaddr);
   const ge=e.target.closest('[data-gedit]');if(ge)return openG(ge.dataset.gedit);
   if(e.target.id==='gNew')return openG(null);
   const ed=e.target.closest('[data-edit]');if(ed)return openT(ed.dataset.edit);
@@ -928,8 +958,8 @@ function contactCsv(){
 }
 function guestCsv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const h=['Project','Naam','Categorie','Categorie 2','Partner','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
-  const rows=Object.values(G).sort((a,b)=>(a.group||'').localeCompare(b.group||'','nl')||a.name.localeCompare(b.name,'nl')).map(g=>[P[g.projectId]?.name,g.name,g.group,g.cat2,G[g.partner]?.name||'',SEAT[g.seat]||'',g.rsvp==='ja'?'komt':g.rsvp==='nee'?'komt niet':'geen antwoord',g.invited?'ja':'nee',g.address,g.email,g.phone,g.diet,g.notes]);
+  const h=['Project','Naam','Categorie','Categorie 2','Partner','Adresboek','Adres','Plaats','Aanwezigheid','Uitgenodigd','Adres','E-mail','Telefoon','Dieetwensen','Notities'];
+  const rows=Object.values(G).sort((a,b)=>(a.group||'').localeCompare(b.group||'','nl')||a.name.localeCompare(b.name,'nl')).map(g=>[P[g.projectId]?.name,g.name,g.group,g.cat2,G[g.partner]?.name||'',C[g.contactId]?.name||'',C[g.contactId]?cLine(C[g.contactId]):'',SEAT[g.seat]||'',g.rsvp==='ja'?'komt':g.rsvp==='nee'?'komt niet':'geen antwoord',g.invited?'ja':'nee',g.address,g.email,g.phone,g.diet,g.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
 let busy=false;
