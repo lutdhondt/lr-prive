@@ -257,6 +257,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--ok)}
     <label>Kost (€)<input id="tCost" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <label>Project<select id="tProj"></select></label>
   </div>
+  <label>Status<select id="tStatus"><option value="actief">Actief</option><option value="geblokkeerd">Geblokkeerd</option><option value="klaar">Klaar</option></select></label>
   <label>Wie<select id="tWho"><option value="">Nog niet toegewezen</option><option>Famm</option><option>L&amp;R</option><option>Lut</option><option>Rudi</option><option>Seb</option><option>Siebren</option><option>Andere</option></select></label>
   <label>Volgt op (voorganger)<select id="tAfter"></select></label>
   <label>Notities<textarea id="tNotes"></textarea></label>
@@ -345,8 +346,8 @@ let st={view:'home',pid:null,filt:'open',sort:'datum',pview:'taken',gfilt:'alle'
 let q='';
 
 /* ---------- opslag: lokale map (laptop) of Google Drive (iPad/iPhone) ---------- */
-const VERSIE='4.4 · 29 dec. 2026';
-const APPV=44; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
+const VERSIE='4.7 · 29 dec. 2026';
+const APPV=47; /* verhoog bij elke nieuwe versie: oudere versies kunnen dan niet meer bewaren */
 let readOnly=false,fileAppV=0;
 const CLIENT_ID='503054813056-6dlpmdlbrbaij62l0pt6vug3h3j7t018.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive';
@@ -504,8 +505,10 @@ function pStats(p){
   const next=ts.filter(t=>!t.done&&t.due).sort((a,b)=>a.due<b.due?-1:1)[0];
   return {n:ts.length,done,open,spent,next,late:ts.filter(late).length};
 }
+const tStat=t=>t.done?'klaar':(t.status==='geblokkeerd'?'geblokkeerd':'actief');
 function chips(t,showProj){
   const c=[];const td=today();
+  if(tStat(t)==='geblokkeerd')c.push('<span class="chip late">geblokkeerd</span>');
   if(t.who)c.push(`<span class="chip who">${esc(t.who)}</span>`);
   if(t.due){const cls=late(t)?'late':(!t.done&&t.due<=addDays(td,7)?'soon':'');c.push(`<span class="chip ${cls}">${late(t)?'te laat · ':''}${esc(fd(t.due))}</span>`)}
   if(t.start||t.end)c.push(`<span class="chip">${t.start&&t.end?esc(fd(t.start))+' – '+esc(fd(t.end)):t.start?'vanaf '+esc(fd(t.start)):'tot '+esc(fd(t.end))}</span>`);
@@ -518,9 +521,11 @@ function chips(t,showProj){
   if(showProj&&P[t.projectId])c.push(`<span class="chip">${esc(P[t.projectId].name)}</span>`);
   return c.join('');
 }
+/* adres uit het adresboek tonen (niet opslaan in de taak) als het medium Post is */
+function postAddr(t){if(t.sentTo)return `<span class="pn" style="color:var(--ink)">Verstuurd naar: ${esc(t.sentTo)}</span>`;if(t.done)return '';const c=t.contactId&&C[t.contactId];if(!c||(c.medium||'').toLowerCase()!=='post')return '';const a=cLine(c);return a?`<span class="pn" style="color:var(--ink)">Adres: ${esc(a)}</span>`:'<span class="pn" style="color:var(--bad)">Geen adres in het adresboek</span>'}
 const taskRow=(t,showProj)=>`<div class="t ${t.done?'done':''} ${t.after&&T[t.after]&&!T[t.after].done&&!t.done?'wait':''}" data-id="${esc(t.id)}">
   <input type="checkbox" ${t.done?'checked':''} ${t.after&&T[t.after]&&!T[t.after].done&&!t.done?'title="Wacht op voorganger"':''} aria-label="Afvinken: ${esc(t.title)}" data-tick="${esc(t.id)}">
-  <div class="tt"><b>${esc(t.title)}</b><div class="chips">${chips(t,showProj)}</div>${t.notes?`<span class="pn">${esc(t.notes)}</span>`:''}</div>
+  <div class="tt"><b>${esc(t.title)}</b><div class="chips">${chips(t,showProj)}</div>${t.notes?`<span class="pn">${esc(t.notes)}</span>`:''}${postAddr(t)}</div>
   <button class="ed" data-edit="${esc(t.id)}" aria-label="Bewerk ${esc(t.title)}">Bewerk</button></div>`;
 const match=(...s)=>!q||s.join(' ').toLowerCase().includes(q);
 
@@ -576,9 +581,9 @@ function vAgenda(){
 function vProj(p){
   const s=pStats(p),b=+p.budget||0;
   let ts=tasksOf(p.id).filter(t=>match(t.title,t.notes,t.who));
-  if(st.filt==='open')ts=ts.filter(t=>!t.done);else if(st.filt==='klaar')ts=ts.filter(t=>t.done);else if(st.filt==='herhaal')ts=ts.filter(t=>t.rec&&!t.done);
+  if(st.filt==='open')ts=ts.filter(t=>!t.done);else if(st.filt==='klaar')ts=ts.filter(t=>t.done);else if(st.filt==='herhaal')ts=ts.filter(t=>t.rec&&!t.done);else if(st.filt==='blok')ts=ts.filter(t=>tStat(t)==='geblokkeerd');
   ts.sort((a,b)=>(a.done-b.done)||cmp(a,b));
-  const f=[['open','Open'],['alles','Alles'],['herhaal','Wederkerend'],['klaar','Klaar']].map(([k,n])=>`<button data-filt="${k}" aria-pressed="${st.filt===k}">${n}</button>`).join('');
+  const f=[['open','Open'],['alles','Alles'],['herhaal','Wederkerend'],['blok','Geblokkeerd'],['klaar','Klaar']].map(([k,n])=>`<button data-filt="${k}" aria-pressed="${st.filt===k}">${n}</button>`).join('');
   return `<div class="ph2"><div class="ph">${ico(p.type)}<div><h2>${esc(p.name)}</h2><div class="meta">${esc(TYPES[p.type]?.n||'Overig')}${p.start?' · vanaf '+esc(fd(p.start)):''}${p.end?' · tot '+esc(fd(p.end)):''}</div></div></div>
     <div class="acts"><button class="btn2" id="editP">Project bewerken</button></div></div>
    ${p.type==='feest'?`<div class="ptabs"><button data-pview="taken" aria-pressed="${st.pview!=='gasten'}">Taken</button><button data-pview="gasten" aria-pressed="${st.pview==='gasten'}">Gasten (${guestsOf(p.id).length})</button></div>`:''}
@@ -752,12 +757,14 @@ function tick(id){
   if(!t.done&&pre&&!pre.done){render();return flash('Nog niet mogelijk: eerst “'+pre.title+'” afwerken'+(pre.who?' ('+pre.who+')':'')+'.')}
   const doneNx=Object.values(T).filter(x=>x.after===t.id&&x.done);
   if(t.done&&doneNx.length){render();return flash('Kan niet heropenen: opvolger “'+doneNx[0].title+'” is al klaar.')}
-  const nt={...t,done:!t.done,doneAt:!t.done?today():null};
+  const nt={...t,done:!t.done,doneAt:!t.done?today():null,status:!t.done?'klaar':'actief'};
+  /* bij afvinken het actuele postadres vastleggen als historiek; bij heropenen weer wissen */
+  if(nt.done){const c=t.contactId&&C[t.contactId];nt.sentTo=c&&(c.medium||'').toLowerCase()==='post'&&cLine(c)?cLine(c):''}else nt.sentTo='';
   put('tasks',nt);
   if(nt.done&&t.rec){
     const base=t.due||today();
     const nd=nextDue(t),dd=Math.round((pd(nd)-pd(base))/864e5);
-    put('tasks',{...t,id:uid(),done:false,doneAt:null,cost:'',due:nd,start:t.start?addDays(t.start,dd):'',end:t.end?addDays(t.end,dd):'',created:Date.now()});
+    put('tasks',{...t,id:uid(),done:false,doneAt:null,status:'actief',sentTo:'',cost:'',due:nd,start:t.start?addDays(t.start,dd):'',end:t.end?addDays(t.end,dd):'',created:Date.now()});
     flash('Klaar. Volgende keer staat gepland op '+fd(nextDue(t))+'.');
   }
   if(nt.done){const nx=Object.values(T).filter(x=>x.after===t.id&&!x.done);if(nx.length)flash((t.rec?'Klaar. Volgende keer: '+fd(nextDue(t))+'. ':'Klaar. ')+'Volgende stap: '+nx.map(x=>x.title+(x.who?' ('+x.who+')':'')).join(', '))}
@@ -883,7 +890,7 @@ function fillAfter(pid,self){
 function openT(id){
   editT=id;const t=T[id];
   $('tProj').innerHTML=Object.values(P).sort((a,b)=>(a.name||'').localeCompare(b.name||'','nl')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-  $('tTitle').value=t.title||'';$('tDue').value=t.due||'';$('tStart').value=t.start||'';$('tEnd').value=t.end||'';$('tErr').hidden=true;$('tRec').value=t.rec||'';$('tCost').value=t.cost||'';$('tProj').value=t.projectId;$('tNotes').value=t.notes||'';$('tWho').value=t.who||'';$('tD1').value=String((t.days||[])[0]??1);$('tD2').value=String((t.days||[])[1]??4);showDays();
+  $('tTitle').value=t.title||'';$('tDue').value=t.due||'';$('tStatus').value=tStat(t);$('tStart').value=t.start||'';$('tEnd').value=t.end||'';$('tErr').hidden=true;$('tRec').value=t.rec||'';$('tCost').value=t.cost||'';$('tProj').value=t.projectId;$('tNotes').value=t.notes||'';$('tWho').value=t.who||'';$('tD1').value=String((t.days||[])[0]??1);$('tD2').value=String((t.days||[])[1]??4);showDays();
   fillAfter(t.projectId,id);$('tAfter').value=t.after&&T[t.after]?t.after:'';
   $('tProj').onchange=()=>fillAfter($('tProj').value,id);
   $('dT').showModal();
@@ -894,8 +901,11 @@ $('fT').addEventListener('submit',e=>{
   const start=$('tStart').value,end=$('tEnd').value;
   if(start&&end&&end<start){$('tErr').textContent='De einddatum ligt vóór de startdatum.';$('tErr').hidden=false;return}
   let due=$('tDue').value;if(days.length&&due&&!days.includes(pd(due).getDay()))due=nextOn(due,days,true);
-  put('tasks',{...t,title:$('tTitle').value.trim(),due,start,end,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value});
+  const ns=$('tStatus').value,wasDone=!!t.done;
+  put('tasks',{...t,title:$('tTitle').value.trim(),due,start,end,rec,days,cost:$('tCost').value,projectId:$('tProj').value,notes:$('tNotes').value,who:$('tWho').value,after:$('tAfter').value,status:wasDone?'klaar':(ns==='geblokkeerd'?'geblokkeerd':'actief')});
   $('dT').close();
+  /* naar of van 'Klaar': via afvinken, zodat voorganger, herhaling en postadres mee verwerkt worden */
+  if((ns==='klaar')!==wasDone){tick(t.id);if(!wasDone)return;const x=T[t.id];if(x&&!x.done&&ns==='geblokkeerd')put('tasks',{...x,status:'geblokkeerd'})}
 });
 $('tDel').onclick=()=>{const t=T[editT];$('dT').close();del('tasks',t.id);flash('Taak verwijderd.',()=>put('tasks',t))};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -906,8 +916,8 @@ document.querySelectorAll('dialog input[type=date]').forEach(i=>{const w=documen
 const stamp=()=>{const d=new Date();return ds(d)+' '+pad(d.getHours())+'u'+pad(d.getMinutes())};
 function toCsv(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const h=['Project','Soort','Taak','Wie','Startdatum','Einddatum','Deadline','Herhaling','Weekdagen','Kost','Status','Voorganger','Notities'];
-  const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.start,t.end,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,t.done?'klaar':'open',T[t.after]?.title,t.notes]);
+  const h=['Project','Soort','Taak','Wie','Startdatum','Einddatum','Deadline','Herhaling','Weekdagen','Kost','Status','Verstuurd naar','Voorganger','Notities'];
+  const rows=Object.values(T).map(t=>[P[t.projectId]?.name,TYPES[P[t.projectId]?.type]?.n,t.title,t.who,t.start,t.end,t.due,RL[t.rec]||'',(t.days||[]).map(d=>DN[d]).join(' '),t.cost,tStat(t),t.sentTo||'',T[t.after]?.title,t.notes]);
   return '\ufeff'+[h,...rows].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function contactCsv(){
